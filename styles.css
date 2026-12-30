@@ -1233,6 +1233,7 @@ label.file-trigger:focus-visible {
   font-weight: 700;
   color: var(--ink-primary);
   min-width: 210px;
+  height: 1px;
 }
 
 .compare-table tbody th,
@@ -1267,7 +1268,7 @@ label.file-trigger:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  min-height: 82px;
+  height: 100%;
 }
 
 .compare-col-actions {
