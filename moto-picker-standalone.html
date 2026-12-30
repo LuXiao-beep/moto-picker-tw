@@ -1243,11 +1243,16 @@ label.file-trigger:focus-visible {
   font-weight: 700;
   color: var(--ink-primary);
   min-width: 210px;
-  height: 1px;
+}
+
+.compare-table thead tr.compare-actions-row th {
+  padding-top: 7px;
+  padding-bottom: 8px;
+  background: #f4f6f9;
 }
 
 .compare-table tbody th,
-.compare-table thead th:first-child,
+.compare-table thead tr:first-child th:first-child,
 .scenario-matrix-table tbody th,
 .scenario-matrix-table thead th:first-child {
   position: sticky;
@@ -1261,7 +1266,7 @@ label.file-trigger:focus-visible {
   border-right: 1px solid var(--border-strong);
 }
 
-.compare-table thead th:first-child,
+.compare-table thead tr:first-child th:first-child,
 .scenario-matrix-table thead th:first-child {
   z-index: 3;
 }
@@ -1278,15 +1283,13 @@ label.file-trigger:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  height: 100%;
 }
 
 .compare-col-actions {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
-  margin-top: auto;
-  padding-top: 4px;
+  align-items: center;
 }
 
 .cell-best {
@@ -3583,7 +3586,7 @@ label.file-trigger:focus-visible {
     const thead = `
       <thead>
         <tr>
-          <th>比較項目</th>
+          <th rowspan="2">比較項目</th>
           ${selected
             .map(
               ({ bike, eval: ev }) => `
@@ -3591,11 +3594,21 @@ label.file-trigger:focus-visible {
               <div class="compare-col-head">
                 <div>${esc(bike.brand)} ${esc(bike.model)}</div>
                 <span class="field-hint">${esc(bike.generation)} · 推薦分 <strong class="num">${ev.totalScore.toFixed(1)}</strong></span>
-                <div class="compare-col-actions">
-                  <button type="button" class="btn btn-subtle btn-sm" data-edit-bike="${esc(bike.id)}">編輯</button>
-                  <button type="button" class="btn btn-secondary btn-sm" data-focus-bike="${esc(bike.id)}">試算</button>
-                  <button type="button" class="btn btn-link" data-remove-compare="${esc(bike.id)}">移出</button>
-                </div>
+              </div>
+            </th>
+          `
+            )
+            .join('')}
+        </tr>
+        <tr class="compare-actions-row">
+          ${selected
+            .map(
+              ({ bike }) => `
+            <th>
+              <div class="compare-col-actions">
+                <button type="button" class="btn btn-subtle btn-sm" data-edit-bike="${esc(bike.id)}">編輯</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-focus-bike="${esc(bike.id)}">試算</button>
+                <button type="button" class="btn btn-link" data-remove-compare="${esc(bike.id)}">移出</button>
               </div>
             </th>
           `

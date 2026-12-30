@@ -1233,11 +1233,16 @@ label.file-trigger:focus-visible {
   font-weight: 700;
   color: var(--ink-primary);
   min-width: 210px;
-  height: 1px;
+}
+
+.compare-table thead tr.compare-actions-row th {
+  padding-top: 7px;
+  padding-bottom: 8px;
+  background: #f4f6f9;
 }
 
 .compare-table tbody th,
-.compare-table thead th:first-child,
+.compare-table thead tr:first-child th:first-child,
 .scenario-matrix-table tbody th,
 .scenario-matrix-table thead th:first-child {
   position: sticky;
@@ -1251,7 +1256,7 @@ label.file-trigger:focus-visible {
   border-right: 1px solid var(--border-strong);
 }
 
-.compare-table thead th:first-child,
+.compare-table thead tr:first-child th:first-child,
 .scenario-matrix-table thead th:first-child {
   z-index: 3;
 }
@@ -1268,15 +1273,13 @@ label.file-trigger:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  height: 100%;
 }
 
 .compare-col-actions {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
-  margin-top: auto;
-  padding-top: 4px;
+  align-items: center;
 }
 
 .cell-best {

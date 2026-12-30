@@ -12,18 +12,18 @@ $appJs = Get-Content -LiteralPath (Join-Path $root 'app.js') -Raw -Encoding UTF8
 # 防止 inline script 內容意外出現 </script>
 $safeScripts = ($dataJs + "`n`n" + $calcJs + "`n`n" + $appJs) -replace '</script>', '<\/script>'
 
-$bundled = $html.Replace(
-  '<link rel="stylesheet" href="styles.css">',
-  "<style>`n$css`n</style>"
-).Replace(
-  "  <script defer src=`"data.js`"></script>`r`n  <script defer src=`"calc.js`"></script>`r`n  <script defer src=`"app.js`"></script>",
-  "  <script>`n$safeScripts`n  </script>"
-).Replace(
-  "  <script defer src=`"data.js`"></script>`n  <script defer src=`"calc.js`"></script>`n  <script defer src=`"app.js`"></script>",
-  "  <script>`n$safeScripts`n  </script>"
+$bundled = [regex]::Replace(
+  $html,
+  '<link rel="stylesheet" href="styles\.css(?:\?[^"]*)?">',
+  [System.Text.RegularExpressions.MatchEvaluator]{ param($m) "<style>`n$css`n</style>" }
+)
+$bundled = [regex]::Replace(
+  $bundled,
+  '  <script defer src="data\.js(?:\?[^"]*)?"></script>\r?\n  <script defer src="calc\.js(?:\?[^"]*)?"></script>\r?\n  <script defer src="app\.js(?:\?[^"]*)?"></script>',
+  [System.Text.RegularExpressions.MatchEvaluator]{ param($m) "  <script>`n$safeScripts`n  </script>" }
 )
 
-if ($bundled -match 'src="app\.js"') {
+if ($bundled -match 'src="app\.js') {
   throw 'Failed to inline script tags cleanly.'
 }
 

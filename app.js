@@ -648,7 +648,7 @@
     const thead = `
       <thead>
         <tr>
-          <th>比較項目</th>
+          <th rowspan="2">比較項目</th>
           ${selected
             .map(
               ({ bike, eval: ev }) => `
@@ -656,11 +656,21 @@
               <div class="compare-col-head">
                 <div>${esc(bike.brand)} ${esc(bike.model)}</div>
                 <span class="field-hint">${esc(bike.generation)} · 推薦分 <strong class="num">${ev.totalScore.toFixed(1)}</strong></span>
-                <div class="compare-col-actions">
-                  <button type="button" class="btn btn-subtle btn-sm" data-edit-bike="${esc(bike.id)}">編輯</button>
-                  <button type="button" class="btn btn-secondary btn-sm" data-focus-bike="${esc(bike.id)}">試算</button>
-                  <button type="button" class="btn btn-link" data-remove-compare="${esc(bike.id)}">移出</button>
-                </div>
+              </div>
+            </th>
+          `
+            )
+            .join('')}
+        </tr>
+        <tr class="compare-actions-row">
+          ${selected
+            .map(
+              ({ bike }) => `
+            <th>
+              <div class="compare-col-actions">
+                <button type="button" class="btn btn-subtle btn-sm" data-edit-bike="${esc(bike.id)}">編輯</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-focus-bike="${esc(bike.id)}">試算</button>
+                <button type="button" class="btn btn-link" data-remove-compare="${esc(bike.id)}">移出</button>
               </div>
             </th>
           `
