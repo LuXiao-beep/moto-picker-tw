@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30T20:03:28+08:00",
-  "updatedBy": "Muse / Antigravity 協作同步",
+  "updatedAt": "2026-12-30T21:47:04+08:00",
+  "updatedBy": "繆繆（Muse）臨時搜尋同步",
   "sourceNote": "由繆繆（Muse）於 Facebook Marketplace 追蹤整理；刊登價格、里程與車況皆為賣家刊登參考，購車前請務必實車查核與查詢 VIN 原廠召回紀錄。",
   "listings": [
     {
@@ -22,7 +22,8 @@
       "listedAt": "",
       "foundAt": "2026-12-29",
       "lastSeenAt": "",
-      "status": "active"
+      "status": "active",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261229-mt09gen2sp-4752079685012989",
@@ -42,7 +43,8 @@
       "listedAt": "",
       "foundAt": "2026-12-29",
       "lastSeenAt": "",
-      "status": "active"
+      "status": "active",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261229-mt09gen2-1402193238294290",
@@ -62,7 +64,8 @@
       "listedAt": "",
       "foundAt": "2026-12-29",
       "lastSeenAt": "",
-      "status": "unknown"
+      "status": "unknown",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261229-mt09gen2sp-1562799711923554",
@@ -82,7 +85,8 @@
       "listedAt": "",
       "foundAt": "2026-12-29",
       "lastSeenAt": "",
-      "status": "unknown"
+      "status": "unknown",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261230-mt09gen3-1529430475987899",
@@ -102,7 +106,8 @@
       "listedAt": "",
       "foundAt": "2026-12-30",
       "lastSeenAt": "",
-      "status": "active"
+      "status": "active",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261230-mt09gen3-2990278154687516",
@@ -122,7 +127,8 @@
       "listedAt": "",
       "foundAt": "2026-12-30",
       "lastSeenAt": "",
-      "status": "active"
+      "status": "active",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261230-mt09gen3sp-1497464418432464",
@@ -142,7 +148,8 @@
       "listedAt": "",
       "foundAt": "2026-12-30",
       "lastSeenAt": "2026-12-30",
-      "status": "active"
+      "status": "active",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261228-mt09gen3-1500668942019498",
@@ -162,7 +169,8 @@
       "listedAt": "",
       "foundAt": "2026-12-28",
       "lastSeenAt": "2026-12-30",
-      "status": "active"
+      "status": "active",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261228-mt09gen4-1180048524441247",
@@ -182,27 +190,8 @@
       "listedAt": "",
       "foundAt": "2026-12-28",
       "lastSeenAt": "",
-      "status": "unknown"
-    },
-    {
-      "id": "fb-20261228-z900-1658009738621656",
-      "source": "FB Marketplace",
-      "matchedBikeId": "kawasaki-z900",
-      "brand": "Kawasaki",
-      "model": "Z900",
-      "year": 2017,
-      "mileageKm": null,
-      "mileageText": "",
-      "price": 138000,
-      "location": "台南市",
-      "url": "https://www.facebook.com/marketplace/item/1658009738621656",
-      "title": "（原標題待確認）2017 Z900 台南",
-      "highlights": "里程刊登寫 24,xxx km；Akrapovič 管（原廠在）、HYPERPRO 防甩頭、胎壓、GB 護蓋、霧燈；Marketplace 與兩社團同步刊登",
-      "riskFlags": "年份舊、無 TFT；實際里程與在售狀態待確認",
-      "listedAt": "",
-      "foundAt": "2026-12-28",
-      "lastSeenAt": "",
-      "status": "active"
+      "status": "unknown",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261228-gsxs750-1912678943481666",
@@ -222,7 +211,8 @@
       "listedAt": "",
       "foundAt": "2026-12-28",
       "lastSeenAt": "",
-      "status": "active"
+      "status": "active",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261228-gsxs750-1481479186882613",
@@ -242,7 +232,8 @@
       "listedAt": "",
       "foundAt": "2026-12-28",
       "lastSeenAt": "",
-      "status": "active"
+      "status": "active",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261230-gsxs750-2196097827967439",
@@ -262,7 +253,8 @@
       "listedAt": "2026-12-28",
       "foundAt": "2026-12-30",
       "lastSeenAt": "2026-12-30",
-      "status": "active"
+      "status": "active",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261230-mt09gen3-1195603106343119",
@@ -282,7 +274,8 @@
       "listedAt": "2026-12-30",
       "foundAt": "2026-12-30",
       "lastSeenAt": "2026-12-30",
-      "status": "active"
+      "status": "active",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261230-mt09gen4-4742863985981825",
@@ -302,7 +295,8 @@
       "listedAt": "2026-12-28",
       "foundAt": "2026-12-30",
       "lastSeenAt": "2026-12-30",
-      "status": "active"
+      "status": "active",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261230-mt09gen4sp-1200371629028687",
@@ -322,7 +316,8 @@
       "listedAt": "2026-12-29",
       "foundAt": "2026-12-30",
       "lastSeenAt": "2026-12-30",
-      "status": "active"
+      "status": "active",
+      "imageUrl": ""
     },
     {
       "id": "fb-20261230-mt09gen4sp-28735715322767890",
@@ -342,67 +337,218 @@
       "listedAt": "2026-12-30",
       "foundAt": "2026-12-30",
       "lastSeenAt": "2026-12-30",
-      "status": "active"
+      "status": "active",
+      "imageUrl": ""
     },
     {
-      "id": "fb-20261230-z900-29683943257882836",
-      "source": "FB 社團",
+      "id": "fb-20261230-z900-1765803268580039",
+      "source": "FB Marketplace",
       "matchedBikeId": "kawasaki-z900",
       "brand": "Kawasaki",
-      "model": "Z900",
-      "year": 2018,
+      "model": "Z900 (2020 改款)",
+      "year": 2020,
       "mileageKm": null,
-      "mileageText": "34,xxx km",
-      "price": 138000,
+      "mileageText": "100** km",
+      "price": 208000,
       "location": "台南市",
-      "url": "https://facebook.com/groups/601056999931515/permalink/29683943257882836/",
-      "title": "2018 KAWASAKI Z900 甜甜價格 外觀小改 超美車況 喜歡趕快私訊了解",
-      "highlights": "里程刊登寫34,xxx km；行車記錄器、端子鏡、充電座、防倒球、引擎護蓋、單座蓋、短牌架、後土除；台南在地",
-      "riskFlags": "不精確里程，實際里程待確認；年份舊、無TFT，耗材待實車確認",
-      "listedAt": "2026-12-29",
+      "url": "https://www.facebook.com/marketplace/item/1765803268580039",
+      "imageUrl": "",
+      "title": "2020 肌肉感滿滿 Z900 俐落外觀/四缸充沛動力 | 可協助車換車/全額貸",
+      "highlights": "2020 改款 TFT／KTRC；端子鏡、USB 車充、黑隼手機架、防倒球、前後行車記錄器、燻黑短風鏡",
+      "riskFlags": "里程只寫 100** 不明確，需核實實際里程；照片需開原貼文看（FB 簽名照片網址會過期）",
+      "listedAt": "2026-12-22",
       "foundAt": "2026-12-30",
       "lastSeenAt": "2026-12-30",
       "status": "active"
     },
     {
-      "id": "fb-20261230-z900-29693933000217195",
-      "source": "FB 社團",
+      "id": "fb-20261230-z900-2225130538380366",
+      "source": "FB Marketplace",
       "matchedBikeId": "kawasaki-z900",
       "brand": "Kawasaki",
-      "model": "Z900",
-      "year": 2018,
-      "mileageKm": 11184,
-      "mileageText": "",
-      "price": 148000,
-      "location": "新北市三重區",
-      "url": "https://facebook.com/groups/601056999931515/permalink/29693933000217195/",
-      "title": "2019 Kawasaki Z900｜台崎總代理｜低里程｜四缸性能猛獸",
-      "highlights": "2018出廠、2019領牌；台崎總代理（賣家稱）；行車記錄器、防倒球、水箱護網、手機架；低里程",
-      "riskFlags": "標題年份與出廠年份不同，以行照為準；實際里程與在售狀態待確認",
-      "listedAt": "2026-12-30",
+      "model": "Z900 (2020 改款)",
+      "year": 2021,
+      "mileageKm": null,
+      "mileageText": "30xxx km",
+      "price": 198000,
+      "location": "新北市",
+      "url": "https://www.facebook.com/marketplace/item/2225130538380366",
+      "imageUrl": "",
+      "title": "2021 Kawasaki Z900 公司車 tft儀表板",
+      "highlights": "公司車、TFT 儀表、KTRC 循跡、動力模式；賣家稱無倒無摔、里程保證；水箱護網、短牌架、排氣管閥門",
+      "riskFlags": "實際里程與車況待實車確認；照片需開原貼文看",
+      "listedAt": "2026-12-21",
       "foundAt": "2026-12-30",
       "lastSeenAt": "2026-12-30",
       "status": "active"
     },
     {
-      "id": "fb-20261230-z900-28726816846991071",
-      "source": "FB 社團",
+      "id": "fb-20261230-z900-4089224058040139",
+      "source": "FB Marketplace",
       "matchedBikeId": "kawasaki-z900",
       "brand": "Kawasaki",
-      "model": "Z900",
-      "year": 2017,
-      "mileageKm": 18858,
-      "mileageText": "",
-      "price": 148000,
-      "location": "桃園市龜山區",
-      "url": "https://facebook.com/groups/230513223714814/permalink/28726816846991071/",
-      "title": "2017 KAWASAKI Z900",
-      "highlights": "端子鏡、防倒球、短牌架、前後行車記錄器；價格含保養並附檢測報告（賣家稱）",
-      "riskFlags": "年份舊、無TFT；檢測報告內容、實際里程與在售狀態待確認",
-      "listedAt": "2026-12-29",
+      "model": "Z900 (2020 改款)",
+      "year": 2020,
+      "mileageKm": null,
+      "mileageText": "20xxx km",
+      "price": 198000,
+      "location": "新北市土城區",
+      "url": "https://www.facebook.com/marketplace/item/4089224058040139",
+      "imageUrl": "",
+      "title": "2020 KAWASAKI Z900 全彩TFT儀表 漂亮室內車 小改裝滿滿 現在就賣19.8帶回家",
+      "highlights": "全彩 TFT、室內車（賣家稱）；定風翼、行車記錄器、加大風鏡、引擎護蓋、坐墊包覆",
+      "riskFlags": "實際里程待確認；照片需開原貼文看",
+      "listedAt": "2026-12-04",
       "foundAt": "2026-12-30",
       "lastSeenAt": "2026-12-30",
       "status": "active"
+    },
+    {
+      "id": "fb-20261230-z900-1927769024877634",
+      "source": "FB Marketplace",
+      "matchedBikeId": "kawasaki-z900",
+      "brand": "Kawasaki",
+      "model": "Z900 (2020 改款)",
+      "year": 2021,
+      "mileageKm": 18000,
+      "mileageText": "18,000 km",
+      "price": 229000,
+      "location": "台北市",
+      "url": "https://www.facebook.com/marketplace/item/1927769024877634",
+      "imageUrl": "",
+      "title": "2021 kawasaki z900 合格蠍管",
+      "highlights": "蠍子管合格認證、行車記錄器、車充、胎壓偵測、引擎護蓋",
+      "riskFlags": "認證文件與車況待實車確認；照片需開原貼文看",
+      "listedAt": "2026-12-17",
+      "foundAt": "2026-12-30",
+      "lastSeenAt": "2026-12-30",
+      "status": "active"
+    },
+    {
+      "id": "fb-20261230-z900-1832929871362405",
+      "source": "FB Marketplace",
+      "matchedBikeId": "kawasaki-z900",
+      "brand": "Kawasaki",
+      "model": "Z900 (2020 改款)",
+      "year": 2022,
+      "mileageKm": null,
+      "mileageText": "9XXX km",
+      "price": 238000,
+      "location": "桃園市",
+      "url": "https://www.facebook.com/marketplace/item/1832929871362405",
+      "imageUrl": "",
+      "title": "2022 Kawasaki Z900",
+      "highlights": "ABS TFT 50 週年版、2022/03 出廠、2022/11 掛牌、原廠狀態",
+      "riskFlags": "實際里程待確認；同車疑有重刊；照片需開原貼文看",
+      "listedAt": "2026-11-27",
+      "foundAt": "2026-12-30",
+      "lastSeenAt": "2026-12-30",
+      "status": "active"
+    },
+    {
+      "id": "fb-20261230-z900-28519017201104371",
+      "source": "FB 社團",
+      "matchedBikeId": "kawasaki-z900",
+      "brand": "Kawasaki",
+      "model": "Z900 (2020 改款)",
+      "year": 2020,
+      "mileageKm": 6300,
+      "mileageText": "6,300 km",
+      "price": 218000,
+      "location": "高雄市",
+      "url": "https://facebook.com/groups/230513223714814/permalink/28519017201104371/",
+      "imageUrl": "",
+      "title": "[售] 2020年 Z900 TFT彩色液晶螢幕 (ABS版本)",
+      "highlights": "TFT 彩色液晶、ABS、低里程；鑰匙資料齊全、原廠後座墊、附單座蓋（賣家稱）",
+      "riskFlags": "低里程待核實；在售狀態待確認；照片需開原貼文看",
+      "listedAt": "2026-12-10",
+      "foundAt": "2026-12-30",
+      "lastSeenAt": "2026-12-30",
+      "status": "active"
+    },
+    {
+      "id": "fb-20261230-z900-28686422621030494",
+      "source": "FB 社團",
+      "matchedBikeId": "kawasaki-z900",
+      "brand": "Kawasaki",
+      "model": "Z900 (2020 改款)",
+      "year": 2022,
+      "mileageKm": 10323,
+      "mileageText": "10,323 km",
+      "price": 269000,
+      "location": "桃園市蘆竹區",
+      "url": "https://facebook.com/groups/230513223714814/permalink/28686422621030494/",
+      "imageUrl": "",
+      "title": "2022 Kawasaki Z900 紅白漂亮車",
+      "highlights": "ABS TCS 總代理、2023/05 領牌、驗車期限 2027/05/17、保固三個月（賣家稱）；後箱、防倒球、GBR 護蓋、GALESPEED 總泵",
+      "riskFlags": "價格偏高；照片需開原貼文看",
+      "listedAt": "2026-12-25",
+      "foundAt": "2026-12-30",
+      "lastSeenAt": "2026-12-30",
+      "status": "active"
+    },
+    {
+      "id": "fb-20261230-z900-29506727638937733",
+      "source": "FB 社團",
+      "matchedBikeId": "kawasaki-z900",
+      "brand": "Kawasaki",
+      "model": "Z900 (2020 改款)",
+      "year": 2021,
+      "mileageKm": null,
+      "mileageText": "222xx km",
+      "price": 228000,
+      "location": "新北市五股區",
+      "url": "https://facebook.com/groups/601056999931515/permalink/29506727638937733/",
+      "imageUrl": "",
+      "title": "正一手車車況極佳 2021 Kawasaki Z900 台崎公司車",
+      "highlights": "台崎公司車、一手（賣家稱）、原廠資料與鑰匙齊全、店家保固與履約保證；前後行車記錄器、GBRacing 護蓋、水箱護網",
+      "riskFlags": "實際里程待確認；照片需開原貼文看",
+      "listedAt": "2026-12-13",
+      "foundAt": "2026-12-30",
+      "lastSeenAt": "2026-12-30",
+      "status": "active"
+    },
+    {
+      "id": "fb-20261230-z900-1076659772016006",
+      "source": "FB Marketplace",
+      "matchedBikeId": "kawasaki-z900",
+      "brand": "Kawasaki",
+      "model": "Z900 (2020 改款)",
+      "year": 2021,
+      "mileageKm": 10000,
+      "mileageText": "10,000 km",
+      "price": 148000,
+      "location": "台中市",
+      "url": "https://www.facebook.com/marketplace/item/1076659772016006",
+      "imageUrl": "",
+      "title": "2021 KAWASAKI Z900 TFT 一手車",
+      "highlights": "TFT、一手車（賣家稱）；短牌架、端子鏡",
+      "riskFlags": "價格明顯低於行情且刊登為 2026-09-30 舊文，同店其他 Z900 開 23.8 萬，可能已售未下架或價格有誤，狀態待確認；照片需開原貼文看",
+      "listedAt": "2026-09-30",
+      "foundAt": "2026-12-30",
+      "lastSeenAt": "2026-12-30",
+      "status": "unknown"
+    },
+    {
+      "id": "fb-20261230-z900-1455886409780055",
+      "source": "FB Marketplace",
+      "matchedBikeId": "kawasaki-z900",
+      "brand": "Kawasaki",
+      "model": "Z900 (2020 改款)",
+      "year": 2021,
+      "mileageKm": null,
+      "mileageText": "33xxx km",
+      "price": 178000,
+      "location": "新北市三峽區",
+      "url": "https://www.facebook.com/marketplace/item/1455886409780055",
+      "imageUrl": "",
+      "title": "2021 kawasaki z900 液晶儀表 小改裝 降價!!",
+      "highlights": "自售、液晶儀表；全段排氣管、腳踏後移（反打）、端子鏡、短牌架、引擎護蓋",
+      "riskFlags": "刊登為 2026-07-22 舊文，在售狀態待確認；排氣管認證待確認；照片需開原貼文看",
+      "listedAt": "2026-07-22",
+      "foundAt": "2026-12-30",
+      "lastSeenAt": "2026-12-30",
+      "status": "unknown"
     }
   ]
 }
