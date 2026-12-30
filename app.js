@@ -1016,17 +1016,19 @@
 
     const allListings = getMergedListings();
     const dismissedSet = new Set(state.dismissedListingKeys || []);
-    const activeCount = allListings.filter((item) => item.status === 'active' && !dismissedSet.has(listingKey(item))).length;
+    const isVisibleByDefault = (item) =>
+      (item.status === 'active' || item.status === 'unknown') && !dismissedSet.has(listingKey(item));
+    const activeCount = allListings.filter(isVisibleByDefault).length;
     document.getElementById('countListings').textContent = String(activeCount);
 
     if (statusEl) {
       const updatedText = remoteListingsMeta.updatedAt ? ` · 最近同步 ${remoteListingsMeta.updatedAt}` : '';
-      statusEl.innerHTML = `${esc(remoteListingsMeta.statusText)}${esc(updatedText)}（共 ${allListings.length} 筆，有效 ${activeCount} 筆）`;
+      statusEl.innerHTML = `${esc(remoteListingsMeta.statusText)}${esc(updatedText)}（共 ${allListings.length} 筆，待看 ${activeCount} 筆）`;
     }
 
     const visible = allListings.filter((item) => {
       if (state.showDismissedListings) return true;
-      return item.status === 'active' && !dismissedSet.has(listingKey(item));
+      return isVisibleByDefault(item);
     });
 
     if (visible.length === 0) {
@@ -1044,18 +1046,59 @@
       .map((item) => {
         const key = listingKey(item);
         const isDismissed = dismissedSet.has(key);
-        const isSold = item.status !== 'active';
+        const isSold = item.status === 'sold' || item.status === 'archived';
+        const isUnknownStatus = item.status === 'unknown';
         const matchedBike = item.matchedBikeId ? state.bikes.find((b) => b.id === item.matchedBikeId) : null;
-        const loan = CALC.calculateLoan({
-          price: item.price,
-          downPayment: state.loanConfig.downPayment,
-          annualRate: state.loanConfig.annualRate,
-          termMonths: state.loanConfig.termMonths,
-          targetMin: state.loanConfig.targetMonthlyMin,
-          targetMax: state.loanConfig.targetMonthlyMax
-        });
-        const isOver = loan.budgetStatus === 'over';
-        const highMileageAlert = item.mileageKm !== null && item.mileageKm >= 35000;
+        const hasPrice = item.price !== null && item.price > 0;
+        const loan = hasPrice
+          ? CALC.calculateLoan({
+              price: item.price,
+              downPayment: state.loanConfig.downPayment,
+              annualRate: state.loanConfig.annualRate,
+              termMonths: state.loanConfig.termMonths,
+              targetMin: state.loanConfig.targetMonthlyMin,
+              targetMax: state.loanConfig.targetMonthlyMax
+            })
+          : null;
+        const isOver = Boolean(loan && loan.budgetStatus === 'over');
+        const highMileageAlert =
+          (item.mileageKm !== null && item.mileageKm >= 35000) ||
+          /高里程/.test(item.riskFlags || '');
+        const mileageDisplay =
+          item.mileageKm !== null
+            ? item.mileageKm.toLocaleString('zh-TW') + ' km'
+            : item.mileageText || '待確認（見賣家重點）';
+
+        const financeHtml = loan
+          ? `
+            <div class="finance-main-line">
+              <span class="finance-monthly ${isOver ? 'is-over' : 'is-ok'}">${fmtMoney(loan.monthlyPayment)}<small style="font-size:0.72rem;font-weight:500">/月</small></span>
+              ${
+                isOver
+                  ? `<span class="status-tag tone-danger">超預算 +${fmtMoney(loan.monthlyPayment - loan.targetMax)}</span>`
+                  : loan.budgetStatus === 'cash'
+                    ? '<span class="status-tag tone-verified">全額付清</span>'
+                    : '<span class="status-tag tone-verified">月付達標</span>'
+              }
+            </div>
+            <div class="finance-sub-line num">
+              <span>刊登開價 <strong>${fmtMoney(item.price)}</strong></span>
+              <span>總利息 ${fmtMoney(loan.totalInterest)}</span>
+            </div>
+            <div class="finance-sub-line num">
+              <span>頭期 ${fmtMoney(loan.downPayment)} · ${loan.termMonths} 期 (${loan.annualRate}%)</span>
+              <span>${isOver ? `達標需頭期 ${fmtMoney(loan.minDownForTargetMax)}` : '符合每月目標預算'}</span>
+            </div>
+          `
+          : `
+            <div class="finance-main-line">
+              <span class="finance-monthly" style="color:var(--ink-secondary)">未開價</span>
+              <span class="status-tag tone-pending">待私訊詢價</span>
+            </div>
+            <div class="finance-sub-line">
+              <span>賣家未標明確售價，詢價後可點「轉入主比較表」自行填入開價試算。</span>
+            </div>
+          `;
 
         return `
           <article class="listing-row ${(isDismissed || isSold) ? 'is-muted' : ''}">
@@ -1064,6 +1107,7 @@
                 <span>${esc(item.title)}</span>
                 <span class="status-tag tone-estimate">${esc(item.source)} · 待實車查核</span>
                 ${matchedBike ? `<span class="status-tag tone-info">對應 ${esc(matchedBike.model)}</span>` : ''}
+                ${isUnknownStatus ? '<span class="status-tag tone-pending">在售狀態待確認</span>' : ''}
                 ${highMileageAlert ? '<span class="status-tag tone-danger">高里程留意</span>' : ''}
                 ${isSold ? '<span class="status-tag tone-pending">已售出／下架</span>' : ''}
                 ${isDismissed ? '<span class="status-tag tone-pending">已排除</span>' : ''}
@@ -1071,9 +1115,11 @@
               <div class="listing-meta num">
                 <span>${esc(item.brand)} ${esc(item.model)}</span>
                 <span>年份 ${item.year ? esc(item.year) + ' 年' : '待確認'}</span>
-                <span>里程 ${item.mileageKm !== null ? item.mileageKm.toLocaleString('zh-TW') + ' km' : '待確認'}</span>
+                <span>里程 ${esc(mileageDisplay)}</span>
                 <span>地點 ${esc(item.location)}</span>
+                ${item.listedAt ? `<span>刊登日 ${esc(item.listedAt)}</span>` : ''}
                 ${item.foundAt ? `<span>發現日 ${esc(item.foundAt)}</span>` : ''}
+                ${item.lastSeenAt ? `<span>最後確認 ${esc(item.lastSeenAt)}</span>` : ''}
               </div>
               <div class="listing-notes">
                 ${item.highlights ? `<p><strong>賣家重點：</strong>${esc(item.highlights)}</p>` : ''}
@@ -1086,29 +1132,10 @@
               </div>
             </div>
 
-            <div class="bike-finance-box">
-              <div class="finance-main-line">
-                <span class="finance-monthly ${isOver ? 'is-over' : 'is-ok'}">${fmtMoney(loan.monthlyPayment)}<small style="font-size:0.72rem;font-weight:500">/月</small></span>
-                ${
-                  isOver
-                    ? `<span class="status-tag tone-danger">超預算 +${fmtMoney(loan.monthlyPayment - loan.targetMax)}</span>`
-                    : loan.budgetStatus === 'cash'
-                      ? '<span class="status-tag tone-verified">全額付清</span>'
-                      : '<span class="status-tag tone-verified">月付達標</span>'
-                }
-              </div>
-              <div class="finance-sub-line num">
-                <span>刊登開價 <strong>${fmtMoney(item.price)}</strong></span>
-                <span>總利息 ${fmtMoney(loan.totalInterest)}</span>
-              </div>
-              <div class="finance-sub-line num">
-                <span>頭期 ${fmtMoney(loan.downPayment)} · ${loan.termMonths} 期 (${loan.annualRate}%)</span>
-                <span>${isOver ? `達標需頭期 ${fmtMoney(loan.minDownForTargetMax)}` : '符合每月目標預算'}</span>
-              </div>
-            </div>
+            <div class="bike-finance-box">${financeHtml}</div>
 
             <div class="bike-row-actions">
-              <button type="button" class="btn btn-primary btn-sm" data-simulate-listing="${esc(item.id)}">用實車價試算</button>
+              <button type="button" class="btn btn-primary btn-sm" data-simulate-listing="${esc(item.id)}" ${hasPrice ? '' : 'disabled title="此筆未開價，無法直接代入試算"'}>${hasPrice ? '用實車價試算' : '尚未開價'}</button>
               <button type="button" class="btn btn-secondary btn-sm" data-promote-listing="${esc(item.id)}">轉入主比較表</button>
               <button type="button" class="btn btn-subtle btn-sm" data-toggle-dismiss-listing="${esc(key)}">${isDismissed ? '取消排除' : '標記排除'}</button>
             </div>
@@ -1189,7 +1216,9 @@
     document.getElementById('countScenarios').textContent = String(state.scenarios.length);
     const allListings = getMergedListings();
     const dismissedSet = new Set(state.dismissedListingKeys || []);
-    const activeListingsCount = allListings.filter((item) => item.status === 'active' && !dismissedSet.has(listingKey(item))).length;
+    const activeListingsCount = allListings.filter(
+      (item) => (item.status === 'active' || item.status === 'unknown') && !dismissedSet.has(listingKey(item))
+    ).length;
     document.getElementById('countListings').textContent = String(activeListingsCount);
 
     document.querySelectorAll('.view-tab').forEach((tab) => {
@@ -1565,7 +1594,7 @@
       const simListingBtn = e.target.closest('[data-simulate-listing]');
       if (simListingBtn) {
         const found = getMergedListings().find((item) => item.id === simListingBtn.dataset.simulateListing);
-        if (found) {
+        if (found && found.price !== null && found.price > 0) {
           state.loanConfig.priceMode = 'custom';
           state.loanConfig.customPrice = found.price;
           if (found.matchedBikeId && state.bikes.some((b) => b.id === found.matchedBikeId)) {
@@ -1577,6 +1606,8 @@
           const loanPanel = document.querySelector('.loan-panel');
           if (loanPanel) loanPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
           showToast(`已套用實車開價 ${fmtMoney(found.price)} 試算`);
+        } else if (found) {
+          showToast('這筆車源尚未開價，詢價後可點「轉入主比較表」填入車價', true);
         }
         return;
       }
@@ -1586,18 +1617,27 @@
         const found = getMergedListings().find((item) => item.id === promoteBtn.dataset.promoteListing);
         if (found) {
           const template = found.matchedBikeId ? state.bikes.find((b) => b.id === found.matchedBikeId) : null;
+          const fallbackPrice = template ? template.priceRange.mid : 220000;
+          const effectivePrice = found.price !== null && found.price > 0 ? found.price : fallbackPrice;
+          const mileStr =
+            found.mileageKm !== null
+              ? `${found.mileageKm.toLocaleString('zh-TW')} km`
+              : found.mileageText || '里程待補';
           const prefill = CALC.normalizeBike({
             ...(template ? deepClone(template) : {}),
             id: '',
             brand: found.brand,
             model: `${found.model}（FB 實車 ${found.year || ''}）`.trim(),
-            generation: found.year ? `${found.year} 年式・${found.mileageKm !== null ? found.mileageKm.toLocaleString('zh-TW') + ' km' : '里程待補'}` : '年份待補',
+            generation: found.year ? `${found.year} 年式・${mileStr}` : mileStr,
             priceRange: {
-              low: found.price,
-              mid: found.price,
-              high: found.price,
+              low: effectivePrice,
+              mid: effectivePrice,
+              high: effectivePrice,
               status: 'pending',
-              note: `${found.source} 刊登開價（${found.location}），尚未實車議價與檢驗。`
+              note:
+                found.price !== null && found.price > 0
+                  ? `${found.source} 刊登開價（${found.location}），尚未實車議價與檢驗。`
+                  : `${found.source} 未開價（${found.location}），暫帶入同型車參考價，請詢價後修改。`
             },
             pros: found.highlights ? [found.highlights, ...((template && template.pros) || []).slice(0, 2)] : (template && template.pros) || ['待補充'],
             cons: [found.riskFlags, ...((template && template.cons) || []).slice(0, 2)],

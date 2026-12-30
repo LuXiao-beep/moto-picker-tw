@@ -9,7 +9,7 @@
   const VALID_STATUSES = new Set(['official', 'recall_verified', 'market_est', 'pending']);
   const VALID_RISKS = new Set(['low', 'medium', 'high']);
   const VALID_PRICE_MODES = new Set(['low', 'mid', 'high', 'custom']);
-  const VALID_LISTING_STATUSES = new Set(['active', 'sold', 'archived']);
+  const VALID_LISTING_STATUSES = new Set(['active', 'unknown', 'sold', 'archived']);
   const WEIGHT_KEYS = ['commute', 'valueBudget', 'powerThrill', 'sound', 'reliability', 'economy'];
 
   function clamp(val, min, max) {
@@ -507,13 +507,15 @@
     const model = String(raw.model || '').trim();
     if (!title && !model && !brand) return null;
 
-    const price = Math.max(0, Math.round(safeNumber(raw.price, 0)));
+    const hasPrice = raw.price !== undefined && raw.price !== null && raw.price !== '' && Number.isFinite(Number(raw.price)) && Number(raw.price) > 0;
+    const price = hasPrice ? Math.round(Number(raw.price)) : null;
     const yearNum = Math.round(safeNumber(raw.year, 0));
     const year = yearNum >= 1990 && yearNum <= 2035 ? yearNum : null;
     const mileageRaw = raw.mileageKm !== undefined && raw.mileageKm !== null && raw.mileageKm !== ''
       ? Math.max(0, Math.round(safeNumber(raw.mileageKm, -1)))
       : null;
     const mileageKm = mileageRaw !== null && mileageRaw >= 0 ? mileageRaw : null;
+    const mileageText = String(raw.mileageText || '').trim();
     const url = sanitizeHttpUrl(raw.url);
 
     return {
@@ -524,13 +526,16 @@
       model: model || title || '未命名實車',
       year,
       mileageKm,
+      mileageText,
       price,
       location: String(raw.location || '地點待補').trim(),
       url,
       title: title || `${year ? year + ' ' : ''}${brand} ${model}`.trim(),
       highlights: String(raw.highlights || '').trim(),
       riskFlags: String(raw.riskFlags || '待實車查核里程、改裝驗車與 VIN 召回紀錄').trim(),
+      listedAt: String(raw.listedAt || '').trim(),
       foundAt: String(raw.foundAt || '').trim(),
+      lastSeenAt: String(raw.lastSeenAt || '').trim(),
       status: VALID_LISTING_STATUSES.has(raw.status) ? raw.status : 'active'
     };
   }

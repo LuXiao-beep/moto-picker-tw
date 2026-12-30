@@ -253,7 +253,24 @@ const CALC = require('./calc.js');
     assert.equal(clean[0].url, 'https://www.facebook.com/marketplace/item/123456');
     assert.equal(clean[1].url, ''); // 惡意 javascript: 協議必須被濾除
 
-    // 同 URL 合併應覆蓋價格而不產生重複項
+    // 同 URL 合併應覆蓋價格而不產生重複項，且支援 price: null、status: 'unknown' 與 mileageText/listedAt/lastSeenAt
+    const unpriced = CALC.normalizeListing({
+      id: 'fb-unpriced',
+      brand: 'Yamaha',
+      model: 'MT-09 二代',
+      price: null,
+      mileageKm: null,
+      mileageText: '28,xxx km',
+      listedAt: '2026-10-15',
+      lastSeenAt: '2026-12-30',
+      status: 'unknown'
+    });
+    assert.equal(unpriced.price, null);
+    assert.equal(unpriced.status, 'unknown');
+    assert.equal(unpriced.mileageText, '28,xxx km');
+    assert.equal(unpriced.listedAt, '2026-10-15');
+    assert.equal(unpriced.lastSeenAt, '2026-12-30');
+
     const merged = CALC.mergeListings(clean, [
       {
         id: 'fb-1-new',
@@ -265,6 +282,11 @@ const CALC = require('./calc.js');
     ]);
     assert.equal(merged.length, 2);
     assert.equal(merged.find((x) => x.url.includes('123456')).price, 265000);
+
+    // 確認 repo 內的 listings.json 可正常解析與正規化
+    const liveListingsDoc = JSON.parse(fs.readFileSync(path.join(__dirname, 'listings.json'), 'utf8'));
+    const liveListings = CALC.normalizeListingsPayload(liveListingsDoc);
+    assert.ok(Array.isArray(liveListings));
   }
 
 console.log('ALL TESTS PASSED: 貸款試算、邊界條件、油箱文字、零權重、JSON 匯入防護、FB 實車正規化與單檔打包同步全數通過！');
