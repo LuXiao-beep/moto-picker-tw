@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>紅牌街車選購與貸款決策台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- 頂部儀表工具列：保留個人選車條件與全域動作 -->
+  <header class="top-bar">
+    <div class="container top-bar-inner">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="5.5" cy="17.5" r="3.5"/>
+            <circle cx="18.5" cy="17.5" r="3.5"/>
+            <path d="M9 17.5h5l3-7h-5l-2.2 4.2"/>
+            <path d="M14.5 7.5h3.2l1.8 3"/>
+            <path d="M6.5 11.5h4.5"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">紅牌街車選購與貸款決策台</h1>
+          <p class="brand-sub">二手紅牌與街車規格、風險、通勤續航與車貸試算工具</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="btn btn-ghost-dark" id="btnOpenProfile">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          調整偏好與權重
+        </button>
+        <button type="button" class="btn btn-ghost-dark" id="btnExportJson">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          匯出 JSON
+        </button>
+        <label class="btn btn-ghost-dark file-trigger" for="inputImportJson">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          匯入
+        </label>
+        <input type="file" id="inputImportJson" accept=".json,application/json" hidden>
+        <button type="button" class="btn btn-primary" id="btnAddBike">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          新增車款
+        </button>
+      </div>
+    </div>
+
+    <!-- 個人偏好摘要帶 -->
+    <div class="profile-strip">
+      <div class="container profile-strip-inner" id="profileStripContent">
+        <!-- JS 動態渲染目前偏好的通勤條件與月付區間 -->
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-workspace">
+    <!-- 資料誠實提醒橫幅（簡潔單行，可展開圖例） -->
+    <section class="integrity-banner" aria-label="資料驗證說明">
+      <div class="integrity-main">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <p>
+          <strong>資料透明原則：</strong>所有二手行情、實測油耗與維養費用均標記為「市場參考估計」而非保證成交價；召回資訊仍須以實車車身號碼 (VIN) 向總代理查核。每筆欄位皆可隨時點「編輯」改寫為你的實車詢價。
+        </p>
+      </div>
+      <div class="legend-pills">
+        <span class="status-tag tone-verified">官方規格</span>
+        <span class="status-tag tone-info">查證公告</span>
+        <span class="status-tag tone-estimate">市場估計</span>
+        <span class="status-tag tone-pending">待確認</span>
+      </div>
+    </section>
+
+    <!-- 上半工作台：左側貸款與情境試算台 ＋ 右側篩選與偏好權重台 -->
+    <section class="cockpit-grid" aria-label="貸款試算與篩選控制">
+      <!-- 貸款試算器與預算情境 -->
+      <div class="panel loan-panel">
+        <div class="panel-header">
+          <div>
+            <h2>車貸試算與預算情境</h2>
+            <p class="panel-desc">變動參數會即時同步更新下方所有車款的月付、總利息與推薦分數。</p>
+          </div>
+          <div class="focus-bike-picker">
+            <label for="selectFocusBike">試算焦點車款</label>
+            <select id="selectFocusBike"></select>
+          </div>
+        </div>
+
+        <div class="loan-controls-grid">
+          <div class="field-group">
+            <label for="selectPriceMode">車價帶入基準</label>
+            <select id="selectPriceMode">
+              <option value="mid">二手行情中位數（預設）</option>
+              <option value="low">二手行情低標（預算／高里程）</option>
+              <option value="high">二手行情高標（低里程／美品）</option>
+              <option value="custom">手動輸入固定車價</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="inputCustomPrice">車價（NT$）</label>
+            <input type="number" id="inputCustomPrice" min="0" max="2000000" step="5000">
+            <span class="field-hint" id="priceModeHint">依車款行情中位數自動帶入</span>
+          </div>
+
+          <div class="field-group">
+            <label for="inputDownPayment">頭期款（NT$）</label>
+            <input type="number" id="inputDownPayment" min="0" max="1500000" step="5000">
+            <input type="range" id="rangeDownPayment" min="0" max="300000" step="1000" aria-label="頭期款拉桿">
+          </div>
+
+          <div class="field-group">
+            <label for="inputAnnualRate">年利率（%）</label>
+            <input type="number" id="inputAnnualRate" min="0" max="25" step="0.1">
+            <input type="range" id="rangeAnnualRate" min="0" max="15" step="0.25" aria-label="年利率拉桿">
+          </div>
+
+          <div class="field-group">
+            <label for="selectTermMonths">貸款期數</label>
+            <select id="selectTermMonths">
+              <option value="12">12 期（1 年）</option>
+              <option value="24">24 期（2 年）</option>
+              <option value="36">36 期（3 年）</option>
+              <option value="48">48 期（4 年）</option>
+              <option value="60">60 期（5 年）</option>
+              <option value="72">72 期（6 年）</option>
+              <option value="84">84 期（7 年）</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label>每月貸款目標區間（NT$）</label>
+            <div class="dual-input">
+              <input type="number" id="inputTargetMin" min="0" max="50000" step="500" aria-label="目標月付下限">
+              <span class="dual-sep">至</span>
+              <input type="number" id="inputTargetMax" min="500" max="50000" step="500" aria-label="目標月付上限">
+            </div>
+          </div>
+        </div>
+
+        <!-- 焦點車款即時試算結果區 -->
+        <div class="loan-readout" id="loanReadout">
+          <!-- JS 動態渲染月付、總利息、本金占比與反推建議 -->
+        </div>
+
+        <!-- 預算情境管理列 -->
+        <div class="scenario-bar">
+          <div class="scenario-bar-head">
+            <h3>已保存的預算情境</h3>
+            <div class="scenario-save-row">
+              <input type="text" id="inputScenarioName" placeholder="輸入情境名稱，例如：信貸 4.5% / 60 期" maxlength="40" aria-label="新情境名稱">
+              <button type="button" class="btn btn-secondary" id="btnSaveScenario">儲存目前情境</button>
+            </div>
+          </div>
+          <div class="scenario-chips" id="scenarioChips" role="list">
+            <!-- JS 動態渲染情境標籤 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 篩選器與推薦權重 -->
+      <div class="panel filter-panel">
+        <div class="panel-header">
+          <div>
+            <h2>篩選條件與推薦排序</h2>
+            <p class="panel-desc">預設套用你的街車、三／四缸與二手高 CP 值偏好，可隨時放寬或調整排序。</p>
+          </div>
+          <button type="button" class="btn btn-link" id="btnResetFilters">重設篩選</button>
+        </div>
+
+        <div class="filter-controls">
+          <div class="field-group">
+            <label for="inputSearch">搜尋車款、特性或召回關鍵字</label>
+            <input type="search" id="inputSearch" placeholder="例如：MT-09、Z900、TPS、快排、四缸...">
+          </div>
+
+          <div class="filter-row-2">
+            <div class="field-group">
+              <label for="selectSortBy">排序依據</label>
+              <select id="selectSortBy">
+                <option value="score_desc">綜合推薦分（由高至低）</option>
+                <option value="monthly_asc">每月車貸（由低至高）</option>
+                <option value="price_asc">二手行情中位數（由低至高）</option>
+                <option value="commute_desc">日常通勤適合度（由高至低）</option>
+                <option value="power_desc">動力與熱血度（由高至低）</option>
+                <option value="fuel_desc">平均油耗（由省至耗）</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="selectRiskFilter">高里程／召回風險篩選</label>
+              <select id="selectRiskFilter">
+                <option value="all">全部風險等級</option>
+                <option value="low_only">僅看雙項皆低風險</option>
+                <option value="no_high">排除高風險車款</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="chip-filter-block">
+            <span class="chip-label">汽缸偏好</span>
+            <div class="toggle-group" id="cylinderFilters">
+              <button type="button" class="toggle-pill active" data-cyl="all">全部</button>
+              <button type="button" class="toggle-pill" data-cyl="3">三缸</button>
+              <button type="button" class="toggle-pill" data-cyl="4">四缸</button>
+              <button type="button" class="toggle-pill" data-cyl="other">單／雙缸及其他</button>
+            </div>
+          </div>
+
+          <div class="chip-filter-block">
+            <span class="chip-label">車況與預算門檻</span>
+            <div class="checkbox-row">
+              <label class="check-item">
+                <input type="checkbox" id="chkUsedOnly">
+                <span>僅看二手／中古車源</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="chkBudgetFitOnly">
+                <span>僅看月付未超過上限</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 精簡權重預覽與即時微調 -->
+          <div class="weights-box">
+            <div class="weights-head">
+              <span>推薦評分權重（加總自動標準化）</span>
+              <button type="button" class="btn btn-link" id="btnResetWeights">恢復預設</button>
+            </div>
+            <div class="weights-grid" id="weightsSliders">
+              <!-- JS 渲染 6 項權重拉桿 -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 檢視切換列 -->
+    <nav class="view-tabs-bar" aria-label="資料檢視切換">
+      <div class="tabs-left" role="tablist">
+        <button type="button" class="view-tab active" role="tab" aria-selected="true" data-view="ranking">
+          推薦排序總覽
+          <span class="tab-count" id="countVisibleBikes">5</span>
+        </button>
+        <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="compare">
+          完整規格與風險比較表
+          <span class="tab-count" id="countCompareBikes">5</span>
+        </button>
+        <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="scenarios">
+          多預算情境交叉試算
+          <span class="tab-count" id="countScenarios">3</span>
+        </button>
+      </div>
+      <div class="tabs-right">
+        <span class="compare-hint" id="compareSelectionInfo">已勾選 5 台納入比較</span>
+        <button type="button" class="btn btn-subtle" id="btnSelectAllCompare">全選比較</button>
+      </div>
+    </nav>
+
+    <!-- 檢視一：推薦排序總覽 -->
+    <section id="viewRanking" class="view-section active" aria-label="車款推薦排序">
+      <div id="rankingList" class="ranking-list">
+        <!-- JS 渲染排序後車款列表 -->
+      </div>
+    </section>
+
+    <!-- 檢視二：深度比較表 -->
+    <section id="viewCompare" class="view-section" aria-label="車款並排比較表" hidden>
+      <div class="table-toolbar">
+        <p class="table-note">表頭可快速移除單車或點「編輯」修改行情與實車確認紀錄；首欄左右捲動時會自動固定。</p>
+        <label class="check-item">
+          <input type="checkbox" id="chkHighlightBest" checked>
+          <span>標示同列較佳數值</span>
+        </label>
+      </div>
+      <div class="table-scroll">
+        <table class="compare-table" id="compareTable">
+          <!-- JS 動態渲染 -->
+        </table>
+      </div>
+    </section>
+
+    <!-- 檢視三：多預算情境交叉比較 -->
+    <section id="viewScenarios" class="view-section" aria-label="預算情境交叉試算" hidden>
+      <div class="table-toolbar">
+        <p class="table-note">一次對照你儲存的所有預算情境套用到各車款的「每月車貸／總利息／達標狀態」，快速看出哪台車最穩健。</p>
+      </div>
+      <div class="table-scroll">
+        <table class="scenario-matrix-table" id="scenarioMatrixTable">
+          <!-- JS 動態渲染 -->
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p>資料存於瀏覽器本機 <code>localStorage</code>，支援隨時新增／編輯車款與匯出 JSON 備份；若需清除個人改動可一鍵還原預設資料。</p>
+      </div>
+      <div class="footer-actions">
+        <button type="button" class="btn btn-subtle" id="btnResetAllData">還原預設資料庫</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 側滑抽屜：新增／編輯車款 -->
+  <div class="drawer-backdrop" id="bikeDrawerBackdrop" hidden></div>
+  <aside class="drawer" id="bikeDrawer" aria-hidden="true" aria-labelledby="bikeDrawerTitle" role="dialog">
+    <div class="drawer-header">
+      <div>
+        <h2 id="bikeDrawerTitle">新增車款</h2>
+        <p class="drawer-sub">欄位設計與資料表同步，未確定的行情或規格請選擇「市場估計」或「待確認」。</p>
+      </div>
+      <button type="button" class="icon-btn" id="btnCloseBikeDrawer" aria-label="關閉編輯抽屜">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <form id="bikeForm" class="drawer-body">
+      <input type="hidden" id="fBikeId">
+
+      <fieldset class="form-section">
+        <legend>基本識別與官方規格</legend>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="fBrand">廠牌 *</label>
+            <input type="text" id="fBrand" required placeholder="例如：Honda / Triumph / Yamaha">
+          </div>
+          <div class="field-group">
+            <label for="fModel">車款名稱 *</label>
+            <input type="text" id="fModel" required placeholder="例如：CB650R / Street Triple 765 R">
+          </div>
+          <div class="field-group">
+            <label for="fGeneration">世代／年份區間</label>
+            <input type="text" id="fGeneration" placeholder="例如：2021–2024">
+          </div>
+          <div class="field-group">
+            <label for="fBodyStyle">車型分類</label>
+            <input type="text" id="fBodyStyle" value="街車" placeholder="街車／旅跑／復古街車">
+          </div>
+          <div class="field-group">
+            <label for="fCondition">評估車況</label>
+            <select id="fCondition">
+              <option value="used">二手／中古（優先）</option>
+              <option value="new">全新車</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fSpecsStatus">規格確認狀態</label>
+            <select id="fSpecsStatus">
+              <option value="official">官方規格</option>
+              <option value="market_est">市場參考估計</option>
+              <option value="pending">待實車確認</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fCylinders">汽缸數 *</label>
+            <select id="fCylinders">
+              <option value="3">3 缸（三缸）</option>
+              <option value="4">4 缸（四缸）</option>
+              <option value="2">2 缸（雙缸）</option>
+              <option value="1">1 缸（單缸）</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fCylinderLabel">引擎形式描述</label>
+            <input type="text" id="fCylinderLabel" placeholder="例如：並列四缸 / 並列三缸">
+          </div>
+          <div class="field-group">
+            <label for="fDisplacement">排氣量 (c.c.) *</label>
+            <input type="number" id="fDisplacement" required min="125" max="2500" step="1">
+          </div>
+          <div class="field-group">
+            <label for="fWetWeight">裝備重 (kg)</label>
+            <input type="number" id="fWetWeight" min="100" max="400" step="1">
+          </div>
+          <div class="field-group">
+            <label for="fSeatHeight">座高 (mm)</label>
+            <input type="number" id="fSeatHeight" min="650" max="950" step="1">
+          </div>
+          <div class="field-group">
+            <label for="fTankLiters">油箱容量 (L)</label>
+            <input type="number" id="fTankLiters" min="5" max="30" step="0.5">
+          </div>
+          <div class="field-group">
+            <label for="fHorsepower">馬力規格（文字）</label>
+            <input type="text" id="fHorsepower" placeholder="例如：約 115 ps / 10,000 rpm">
+          </div>
+          <div class="field-group">
+            <label for="fTorque">扭力規格（文字）</label>
+            <input type="text" id="fTorque" placeholder="例如：約 8.9 kg-m / 8,500 rpm">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>二手行情區間與油耗估計</legend>
+        <div class="form-grid-3">
+          <div class="field-group">
+            <label for="fPriceLow">行情低標 (NT$) *</label>
+            <input type="number" id="fPriceLow" required min="0" step="1000">
+          </div>
+          <div class="field-group">
+            <label for="fPriceMid">行情中位數 (NT$) *</label>
+            <input type="number" id="fPriceMid" required min="0" step="1000">
+          </div>
+          <div class="field-group">
+            <label for="fPriceHigh">行情高標 (NT$) *</label>
+            <input type="number" id="fPriceHigh" required min="0" step="1000">
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="fPriceStatus">行情驗證狀態</label>
+            <select id="fPriceStatus">
+              <option value="market_est">市場參考估計</option>
+              <option value="pending">待實車確認</option>
+              <option value="official">官方定價／已核實報價</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fFuelStatus">油耗驗證狀態</label>
+            <select id="fFuelStatus">
+              <option value="market_est">市場參考估計</option>
+              <option value="official">官方規格</option>
+              <option value="pending">待實車確認</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fPriceNote">二手行情備註（車源、年份、里程說明）</label>
+          <textarea id="fPriceNote" rows="2"></textarea>
+        </div>
+        <div class="form-grid-3">
+          <div class="field-group">
+            <label for="fFuelMin">油耗偏低 (km/L)</label>
+            <input type="number" id="fFuelMin" min="5" max="40" step="0.1">
+          </div>
+          <div class="field-group">
+            <label for="fFuelAvg">平均油耗 (km/L) *</label>
+            <input type="number" id="fFuelAvg" required min="5" max="40" step="0.1">
+          </div>
+          <div class="field-group">
+            <label for="fFuelMax">長途油耗 (km/L)</label>
+            <input type="number" id="fFuelMax" min="5" max="40" step="0.1">
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fFuelNote">油耗說明</label>
+          <input type="text" id="fFuelNote" placeholder="例如：快速道路約 19 km/L，市區約 15 km/L">
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>主觀評分（1–10 分，可依自身試乘調整）</legend>
+        <div class="form-grid-5">
+          <div class="field-group">
+            <label for="fScoreCommute">日常通勤</label>
+            <input type="number" id="fScoreCommute" min="1" max="10" step="0.1" required>
+          </div>
+          <div class="field-group">
+            <label for="fScorePower">動力熱血</label>
+            <input type="number" id="fScorePower" min="1" max="10" step="0.1" required>
+          </div>
+          <div class="field-group">
+            <label for="fScoreSound">聲浪魅力</label>
+            <input type="number" id="fScoreSound" min="1" max="10" step="0.1" required>
+          </div>
+          <div class="field-group">
+            <label for="fScoreMaint">維修親民度</label>
+            <input type="number" id="fScoreMaint" min="1" max="10" step="0.1" required>
+          </div>
+          <div class="field-group">
+            <label for="fScoreCp">CP 值</label>
+            <input type="number" id="fScoreCp" min="1" max="10" step="0.1" required>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fCommuteNote">通勤與騎姿評語</label>
+          <textarea id="fCommuteNote" rows="2"></textarea>
+        </div>
+        <div class="field-group">
+          <label for="fSoundNote">聲浪評語</label>
+          <input type="text" id="fSoundNote">
+        </div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="fMaintStatus">維修成本資料狀態</label>
+            <select id="fMaintStatus">
+              <option value="market_est">市場參考估計</option>
+              <option value="pending">待實車確認</option>
+              <option value="official">已核實報價</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fUpdatedAt">最後更新日期</label>
+            <input type="date" id="fUpdatedAt">
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fMaintNote">維修成本與耗材說明</label>
+          <textarea id="fMaintNote" rows="2"></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>高里程與召回／ECU 風險評估</legend>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="fHmLevel">高里程風險等級</label>
+            <select id="fHmLevel">
+              <option value="low">低風險</option>
+              <option value="medium">中風險（須檢查重點耗材）</option>
+              <option value="high">高風險（須預留整備金）</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fHmStatus">高里程資料狀態</label>
+            <select id="fHmStatus">
+              <option value="market_est">市場參考估計</option>
+              <option value="pending">待實車確認</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fHmNote">高里程檢查重點</label>
+          <textarea id="fHmNote" rows="2"></textarea>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="fEcuLevel">召回／ECU 風險等級</label>
+            <select id="fEcuLevel">
+              <option value="low">低風險</option>
+              <option value="medium">中風險（購前須查 VIN／外刷紀錄）</option>
+              <option value="high">高風險（重大已知案例未確認）</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fEcuStatus">召回資料狀態</label>
+            <select id="fEcuStatus">
+              <option value="recall_verified">已查證召回公告</option>
+              <option value="market_est">市場經驗估計</option>
+              <option value="pending">待實車確認</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fEcuNote">召回或 ECU 風險說明</label>
+          <textarea id="fEcuNote" rows="3"></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>優缺點與來源註記</legend>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="fPros">優點（每行一項）</label>
+            <textarea id="fPros" rows="3" placeholder="每行輸入一項優點"></textarea>
+          </div>
+          <div class="field-group">
+            <label for="fCons">缺點（每行一項）</label>
+            <textarea id="fCons" rows="3" placeholder="每行輸入一項缺點"></textarea>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fSourceNote">資料來源／看車筆記</label>
+          <input type="text" id="fSourceNote" placeholder="例如：8891 實車詢價、車友社團回報、總代理官網...">
+        </div>
+      </fieldset>
+
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-danger-outline" id="btnDeleteBike" hidden>刪除此車款</button>
+        <div class="drawer-footer-right">
+          <button type="button" class="btn btn-subtle" id="btnCancelBikeDrawer">取消</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitBike">儲存車款資料</button>
+        </div>
+      </div>
+    </form>
+  </aside>
+
+  <!-- 側滑抽屜：編輯個人通勤條件與偏好 -->
+  <div class="drawer-backdrop" id="profileDrawerBackdrop" hidden></div>
+  <aside class="drawer drawer-narrow" id="profileDrawer" aria-hidden="true" aria-labelledby="profileDrawerTitle" role="dialog">
+    <div class="drawer-header">
+      <div>
+        <h2 id="profileDrawerTitle">個人騎乘條件與通勤參數</h2>
+        <p class="drawer-sub">此設定會保存在本機，並影響單桶油通勤天數估算與推薦評分。</p>
+      </div>
+      <button type="button" class="icon-btn" id="btnCloseProfileDrawer" aria-label="關閉個人條件抽屜">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <form id="profileForm" class="drawer-body">
+      <div class="field-group">
+        <label for="pPurpose">主要用途</label>
+        <input type="text" id="pPurpose">
+      </div>
+      <div class="form-grid-2">
+        <div class="field-group">
+          <label for="pKmMin">單趟通勤下限 (km)</label>
+          <input type="number" id="pKmMin" min="1" max="200" step="1">
+        </div>
+        <div class="field-group">
+          <label for="pKmMax">單趟通勤上限 (km)</label>
+          <input type="number" id="pKmMax" min="1" max="300" step="1">
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="field-group">
+          <label for="pDaysPerMonth">每月通勤天數</label>
+          <input type="number" id="pDaysPerMonth" min="1" max="31" step="1">
+        </div>
+        <div class="field-group">
+          <label for="pFuelPrice">參考油價 (NT$/L)</label>
+          <input type="number" id="pFuelPrice" min="15" max="60" step="0.5">
+        </div>
+      </div>
+      <div class="field-group">
+        <label>偏好汽缸數（納入聲浪與風格加分）</label>
+        <div class="checkbox-row">
+          <label class="check-item"><input type="checkbox" id="pCyl3" value="3"><span>三缸</span></label>
+          <label class="check-item"><input type="checkbox" id="pCyl4" value="4"><span>四缸</span></label>
+          <label class="check-item"><input type="checkbox" id="pCyl2" value="2"><span>雙缸</span></label>
+          <label class="check-item"><input type="checkbox" id="pCyl1" value="1"><span>單缸</span></label>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="check-item">
+          <input type="checkbox" id="pPreferUsed">
+          <span>優先考慮二手紅牌並給予高 CP 值加權</span>
+        </label>
+      </div>
+
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-subtle" id="btnResetProfile">恢復預設偏好</button>
+        <div class="drawer-footer-right">
+          <button type="button" class="btn btn-subtle" id="btnCancelProfileDrawer">取消</button>
+          <button type="submit" class="btn btn-primary">套用偏好設定</button>
+        </div>
+      </div>
+    </form>
+  </aside>
+
+  <!-- 輕量操作回饋通知 -->
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script defer src="data.js"></script>
+  <script defer src="calc.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>

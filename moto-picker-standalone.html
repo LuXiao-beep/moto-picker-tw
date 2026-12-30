@@ -1,0 +1,4512 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>紅牌街車選購與貸款決策台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+/* ==========================================================================
+   紅牌街車選購與貸款決策台 — Operate Mode 技術工作台樣式
+   調性：日系技師維修手冊 × 精準財務試算台（冷石紙面、陽極鋁深色儀表頂欄、煞車卡鉗紅與鋼藍語意色）
+   ========================================================================== */
+
+:root {
+  --bg-canvas: #f2f4f7;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f7f8fa;
+  --bg-header: #161a20;
+  --bg-header-strip: #202630;
+
+  --border-subtle: #dde2e9;
+  --border-strong: #c4ccd7;
+  --border-dark: #2f3846;
+
+  --ink-primary: #14181f;
+  --ink-secondary: #495464;
+  --ink-muted: #667385;
+  --ink-on-dark: #f4f6f9;
+  --ink-on-dark-muted: #b6c0cf;
+
+  --accent-primary: #254e70;      /* 陽極鋼藍：主操作、選中、焦點 */
+  --accent-primary-hover: #1c3d59;
+  --accent-primary-soft: #eaf1f7;
+
+  --accent-redline: #c23028;      /* 轉速紅線：超支警告、高風險、主要點綴 */
+  --accent-redline-soft: #fdf0ef;
+
+  --tone-ok: #136c4a;             /* 預算達標／官方規格 */
+  --tone-ok-soft: #ebf7f2;
+  --tone-warn: #9a5708;           /* 市場估計／中風險 */
+  --tone-warn-soft: #fef6e7;
+  --tone-info: #1d5786;           /* 已查證召回公告 */
+  --tone-info-soft: #edf5fc;
+  --tone-pending: #5a468c;        /* 待實車確認 */
+  --tone-pending-soft: #f3effb;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --font-sans: 'IBM Plex Sans', 'Noto Sans TC', 'Microsoft JhengHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-drawer: -12px 0 32px rgba(15, 23, 35, 0.16);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
+html {
+  font-size: 15px;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  accent-color: var(--accent-primary);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+label.file-trigger:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.num,
+.mono-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono-num {
+  font-family: var(--font-mono);
+}
+
+.container {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ---------- 頂部儀表欄 ---------- */
+
+.top-bar {
+  background: var(--bg-header);
+  color: var(--ink-on-dark);
+  border-bottom: 1px solid var(--border-dark);
+}
+
+.top-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.brand-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  background: var(--accent-redline);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.brand-sub {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-on-dark-muted);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.profile-strip {
+  background: var(--bg-header-strip);
+  border-top: 1px solid var(--border-dark);
+}
+
+.profile-strip-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--ink-on-dark-muted);
+}
+
+.profile-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--ink-on-dark);
+  font-weight: 500;
+}
+
+.profile-pill strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.profile-pill.is-budget {
+  background: rgba(19, 108, 74, 0.28);
+  border-color: rgba(88, 207, 157, 0.38);
+}
+
+/* ---------- 通用按鈕系統 ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent-primary);
+  color: #ffffff;
+  border-color: var(--accent-primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-primary-hover);
+  border-color: var(--accent-primary-hover);
+}
+
+.btn-secondary {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+  border-color: #c7d9e8;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #dce8f3;
+}
+
+.btn-subtle {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+
+.btn-subtle:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: #9ba6b5;
+}
+
+.btn-ghost-dark {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-on-dark);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.btn-ghost-dark:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.btn-danger-outline {
+  background: var(--bg-surface);
+  color: var(--accent-redline);
+  border-color: #eab9b6;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: var(--accent-redline-soft);
+  border-color: var(--accent-redline);
+}
+
+.btn-link {
+  background: transparent;
+  color: var(--accent-primary);
+  padding: 4px 6px;
+  font-size: 0.82rem;
+}
+
+.btn-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 0.8rem;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.icon-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+}
+
+/* ---------- 主工作區 ---------- */
+
+.main-workspace {
+  padding-top: 18px;
+  padding-bottom: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* 資料驗證說明帶 */
+.integrity-banner {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.integrity-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  max-width: 82ch;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.integrity-main svg {
+  color: var(--accent-primary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.integrity-main p {
+  margin: 0;
+}
+
+.integrity-main strong {
+  color: var(--ink-primary);
+}
+
+.legend-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* 驗證狀態與風險標籤 */
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.tone-verified {
+  background: var(--tone-ok-soft);
+  color: var(--tone-ok);
+  border-color: #bfe4d4;
+}
+
+.tone-info {
+  background: var(--tone-info-soft);
+  color: var(--tone-info);
+  border-color: #bfd8ee;
+}
+
+.tone-estimate {
+  background: var(--tone-warn-soft);
+  color: var(--tone-warn);
+  border-color: #f0d7a8;
+}
+
+.tone-pending {
+  background: var(--tone-pending-soft);
+  color: var(--tone-pending);
+  border-color: #d7c9f0;
+}
+
+.tone-danger {
+  background: var(--accent-redline-soft);
+  color: var(--accent-redline);
+  border-color: #efc0bc;
+}
+
+/* ---------- 雙欄操作工作台 ---------- */
+
+.cockpit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.panel-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.panel-desc {
+  margin: 3px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.focus-bike-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.focus-bike-picker label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+/* 表單元件 */
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-group label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.field-group input[type="text"],
+.field-group input[type="number"],
+.field-group input[type="search"],
+.field-group input[type="date"],
+.field-group select,
+.field-group textarea,
+.focus-bike-picker select,
+.scenario-save-row input {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font-size: 0.88rem;
+  color: var(--ink-primary);
+  transition: border-color 150ms var(--ease-out);
+}
+
+.field-group input:hover,
+.field-group select:hover,
+.field-group textarea:hover {
+  border-color: #9ba6b5;
+}
+
+.field-group input:disabled {
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+}
+
+.field-group input[type="range"] {
+  width: 100%;
+  margin: 2px 0 0;
+  cursor: pointer;
+}
+
+.field-hint {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.dual-input {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.dual-sep {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.loan-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* 貸款即時試算讀表區 */
+.loan-readout {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.loan-readout-top {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.readout-cell-label {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  margin-bottom: 2px;
+}
+
+.readout-primary-val {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.readout-primary-val.is-ok {
+  color: var(--tone-ok);
+}
+
+.readout-primary-val.is-over {
+  color: var(--accent-redline);
+}
+
+.readout-val {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.ratio-bar-wrap {
+  margin-top: 12px;
+}
+
+.ratio-bar-track {
+  height: 8px;
+  background: #e2e7ee;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  display: flex;
+}
+
+.ratio-seg-down {
+  background: var(--tone-ok);
+  transition: width 220ms var(--ease-out);
+}
+
+.ratio-seg-principal {
+  background: var(--accent-primary);
+  transition: width 220ms var(--ease-out);
+}
+
+.ratio-seg-interest {
+  background: var(--accent-redline);
+  transition: width 220ms var(--ease-out);
+}
+
+.ratio-legend {
+  margin-top: 6px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+}
+
+.dot-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot-down { background: var(--tone-ok); }
+.dot-principal { background: var(--accent-primary); }
+.dot-interest { background: var(--accent-redline); }
+
+.loan-advisor-line {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+
+.loan-advisor-line strong {
+  color: var(--ink-primary);
+}
+
+/* 預算情境保存列 */
+.scenario-bar {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.scenario-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.scenario-bar-head h3 {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.scenario-save-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  max-width: 390px;
+}
+
+.scenario-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scenario-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  font-size: 0.8rem;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.scenario-chip.active {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+}
+
+.scenario-chip-apply {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.scenario-chip.active .scenario-chip-apply {
+  color: var(--accent-primary);
+}
+
+.scenario-chip-meta {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.scenario-chip-del {
+  background: none;
+  border: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+  padding: 2px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+}
+
+.scenario-chip-del:hover {
+  color: var(--accent-redline);
+  background: var(--accent-redline-soft);
+}
+
+/* 右側篩選與權重 */
+.filter-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filter-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.chip-filter-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chip-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.toggle-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.toggle-pill {
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+
+.toggle-pill:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.toggle-pill.active {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+}
+
+.checkbox-row {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.check-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.check-item input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* 推薦權重區 */
+.weights-box {
+  margin-top: 2px;
+  padding: 12px 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.weights-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.weights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+
+.weight-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.weight-item-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.weight-item-top strong {
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 檢視切換列 ---------- */
+
+.view-tabs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border-strong);
+  padding-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.tabs-left {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.view-tab:hover {
+  background: rgba(37, 78, 112, 0.06);
+  color: var(--ink-primary);
+}
+
+.view-tab.active {
+  background: var(--bg-surface);
+  color: var(--accent-primary);
+  border-color: var(--border-strong);
+}
+
+.tab-count {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+  color: var(--ink-secondary);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.view-tab.active .tab-count {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
+.tabs-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.compare-hint {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+/* ---------- 檢視一：推薦排序列表 ---------- */
+
+.ranking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bike-row {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: border-color 160ms var(--ease-out);
+}
+
+.bike-row.is-focused {
+  border-color: var(--accent-primary);
+}
+
+.bike-row-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.35fr) minmax(240px, 0.9fr) auto;
+  gap: 16px;
+  padding: 16px 20px;
+  align-items: center;
+}
+
+.rank-badge {
+  width: 52px;
+  text-align: center;
+  padding: 8px 4px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.rank-badge.is-top1 {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+}
+
+.rank-pos {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.rank-score {
+  display: block;
+  font-size: 1.22rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.bike-identity h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bike-gen {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.bike-specs-line {
+  margin-top: 5px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+
+.bike-reason {
+  margin: 7px 0 0;
+  font-size: 0.83rem;
+  color: var(--ink-secondary);
+  max-width: 72ch;
+}
+
+.bike-finance-box {
+  padding: 10px 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.finance-main-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.finance-monthly {
+  font-size: 1.26rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.finance-monthly.is-ok { color: var(--tone-ok); }
+.finance-monthly.is-over { color: var(--accent-redline); }
+
+.finance-sub-line {
+  font-size: 0.77rem;
+  color: var(--ink-muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bike-row-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  min-width: 118px;
+}
+
+.bike-row-details {
+  border-top: 1px solid var(--border-subtle);
+  padding: 14px 20px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.05fr);
+  gap: 18px;
+  background: #fbfcfd;
+}
+
+.detail-col h4 {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.score-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.score-bar-row {
+  display: grid;
+  grid-template-columns: 74px 1fr 30px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.score-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: #e4e8ee;
+  overflow: hidden;
+}
+
+.score-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent-primary);
+}
+
+.score-val {
+  text-align: right;
+  font-weight: 600;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.pros-cons-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.bullet-list {
+  margin: 0;
+  padding-left: 17px;
+  font-size: 0.81rem;
+  color: var(--ink-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bullet-list.is-cons li {
+  color: var(--ink-secondary);
+}
+
+.risk-note-block {
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.risk-item-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.risk-note-block p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* 空狀態 */
+.empty-state {
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 36px 24px;
+  text-align: center;
+}
+
+.empty-state h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.empty-state p {
+  margin: 0 0 14px;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+/* ---------- 檢視二 & 三：表格樣式 ---------- */
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.table-note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.table-scroll {
+  overflow-x: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.compare-table,
+.scenario-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.compare-table th,
+.compare-table td,
+.scenario-matrix-table th,
+.scenario-matrix-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  vertical-align: top;
+  text-align: left;
+}
+
+.compare-table tr:last-child th,
+.compare-table tr:last-child td,
+.scenario-matrix-table tr:last-child td {
+  border-bottom: none;
+}
+
+.compare-table th:last-child,
+.compare-table td:last-child,
+.scenario-matrix-table th:last-child,
+.scenario-matrix-table td:last-child {
+  border-right: none;
+}
+
+.compare-table thead th,
+.scenario-matrix-table thead th {
+  background: var(--bg-subtle);
+  font-weight: 700;
+  color: var(--ink-primary);
+  min-width: 210px;
+}
+
+.compare-table tbody th,
+.compare-table thead th:first-child,
+.scenario-matrix-table tbody th,
+.scenario-matrix-table thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--bg-subtle);
+  min-width: 155px;
+  width: 165px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  border-right: 1px solid var(--border-strong);
+}
+
+.compare-table thead th:first-child,
+.scenario-matrix-table thead th:first-child {
+  z-index: 3;
+}
+
+.compare-table tr.section-divider-row th {
+  background: #edf1f6;
+  color: var(--accent-primary);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  padding: 7px 14px;
+}
+
+.compare-col-head {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 82px;
+}
+
+.compare-col-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.cell-best {
+  background: #f1faf5;
+}
+
+.cell-main {
+  font-weight: 700;
+  color: var(--ink-primary);
+  display: block;
+}
+
+.cell-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  line-height: 1.48;
+}
+
+.cell-tags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+
+/* ---------- 側滑抽屜 (Drawer) ---------- */
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 22, 31, 0.45);
+  z-index: 90;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(680px, 100vw);
+  background: var(--bg-surface);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-drawer);
+  transform: translateX(100%);
+  transition: transform 220ms var(--ease-out);
+  visibility: hidden;
+}
+
+.drawer-narrow {
+  width: min(460px, 100vw);
+}
+
+.drawer.is-open {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.drawer-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.drawer-header h2 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.drawer-sub {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.drawer-body {
+  padding: 16px 20px 24px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-section {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form-section legend {
+  padding: 0 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.form-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.drawer-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.drawer-footer-right {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ---------- 頁尾與通知 ---------- */
+
+.site-footer {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  padding: 14px 0;
+}
+
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.footer-meta p {
+  margin: 0;
+}
+
+.footer-meta code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  background: var(--bg-subtle);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--ink-primary);
+}
+
+.toast-region {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 40px));
+}
+
+.toast {
+  background: var(--bg-header);
+  color: #ffffff;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.84rem;
+  font-weight: 500;
+  border: 1px solid var(--border-dark);
+}
+
+.toast.is-error {
+  background: var(--accent-redline);
+  border-color: #9f221b;
+}
+
+/* ---------- 響應式斷點 ---------- */
+
+@media (max-width: 1120px) {
+  .cockpit-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bike-row-top {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .bike-finance-box,
+  .bike-row-actions {
+    grid-column: 1 / -1;
+  }
+
+  .bike-row-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .bike-row-details {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .container {
+    padding: 0 14px;
+  }
+
+  .loan-controls-grid,
+  .loan-readout-top,
+  .weights-grid,
+  .filter-row-2,
+  .form-grid-2,
+  .form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .form-grid-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .scenario-save-row {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+</style>
+</head>
+<body>
+  <!-- 頂部儀表工具列：保留個人選車條件與全域動作 -->
+  <header class="top-bar">
+    <div class="container top-bar-inner">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="5.5" cy="17.5" r="3.5"/>
+            <circle cx="18.5" cy="17.5" r="3.5"/>
+            <path d="M9 17.5h5l3-7h-5l-2.2 4.2"/>
+            <path d="M14.5 7.5h3.2l1.8 3"/>
+            <path d="M6.5 11.5h4.5"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">紅牌街車選購與貸款決策台</h1>
+          <p class="brand-sub">二手紅牌與街車規格、風險、通勤續航與車貸試算工具</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="btn btn-ghost-dark" id="btnOpenProfile">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          調整偏好與權重
+        </button>
+        <button type="button" class="btn btn-ghost-dark" id="btnExportJson">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          匯出 JSON
+        </button>
+        <label class="btn btn-ghost-dark file-trigger" for="inputImportJson">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          匯入
+        </label>
+        <input type="file" id="inputImportJson" accept=".json,application/json" hidden>
+        <button type="button" class="btn btn-primary" id="btnAddBike">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          新增車款
+        </button>
+      </div>
+    </div>
+
+    <!-- 個人偏好摘要帶 -->
+    <div class="profile-strip">
+      <div class="container profile-strip-inner" id="profileStripContent">
+        <!-- JS 動態渲染目前偏好的通勤條件與月付區間 -->
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-workspace">
+    <!-- 資料誠實提醒橫幅（簡潔單行，可展開圖例） -->
+    <section class="integrity-banner" aria-label="資料驗證說明">
+      <div class="integrity-main">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <p>
+          <strong>資料透明原則：</strong>所有二手行情、實測油耗與維養費用均標記為「市場參考估計」而非保證成交價；召回資訊仍須以實車車身號碼 (VIN) 向總代理查核。每筆欄位皆可隨時點「編輯」改寫為你的實車詢價。
+        </p>
+      </div>
+      <div class="legend-pills">
+        <span class="status-tag tone-verified">官方規格</span>
+        <span class="status-tag tone-info">查證公告</span>
+        <span class="status-tag tone-estimate">市場估計</span>
+        <span class="status-tag tone-pending">待確認</span>
+      </div>
+    </section>
+
+    <!-- 上半工作台：左側貸款與情境試算台 ＋ 右側篩選與偏好權重台 -->
+    <section class="cockpit-grid" aria-label="貸款試算與篩選控制">
+      <!-- 貸款試算器與預算情境 -->
+      <div class="panel loan-panel">
+        <div class="panel-header">
+          <div>
+            <h2>車貸試算與預算情境</h2>
+            <p class="panel-desc">變動參數會即時同步更新下方所有車款的月付、總利息與推薦分數。</p>
+          </div>
+          <div class="focus-bike-picker">
+            <label for="selectFocusBike">試算焦點車款</label>
+            <select id="selectFocusBike"></select>
+          </div>
+        </div>
+
+        <div class="loan-controls-grid">
+          <div class="field-group">
+            <label for="selectPriceMode">車價帶入基準</label>
+            <select id="selectPriceMode">
+              <option value="mid">二手行情中位數（預設）</option>
+              <option value="low">二手行情低標（預算／高里程）</option>
+              <option value="high">二手行情高標（低里程／美品）</option>
+              <option value="custom">手動輸入固定車價</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="inputCustomPrice">車價（NT$）</label>
+            <input type="number" id="inputCustomPrice" min="0" max="2000000" step="5000">
+            <span class="field-hint" id="priceModeHint">依車款行情中位數自動帶入</span>
+          </div>
+
+          <div class="field-group">
+            <label for="inputDownPayment">頭期款（NT$）</label>
+            <input type="number" id="inputDownPayment" min="0" max="1500000" step="5000">
+            <input type="range" id="rangeDownPayment" min="0" max="300000" step="1000" aria-label="頭期款拉桿">
+          </div>
+
+          <div class="field-group">
+            <label for="inputAnnualRate">年利率（%）</label>
+            <input type="number" id="inputAnnualRate" min="0" max="25" step="0.1">
+            <input type="range" id="rangeAnnualRate" min="0" max="15" step="0.25" aria-label="年利率拉桿">
+          </div>
+
+          <div class="field-group">
+            <label for="selectTermMonths">貸款期數</label>
+            <select id="selectTermMonths">
+              <option value="12">12 期（1 年）</option>
+              <option value="24">24 期（2 年）</option>
+              <option value="36">36 期（3 年）</option>
+              <option value="48">48 期（4 年）</option>
+              <option value="60">60 期（5 年）</option>
+              <option value="72">72 期（6 年）</option>
+              <option value="84">84 期（7 年）</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label>每月貸款目標區間（NT$）</label>
+            <div class="dual-input">
+              <input type="number" id="inputTargetMin" min="0" max="50000" step="500" aria-label="目標月付下限">
+              <span class="dual-sep">至</span>
+              <input type="number" id="inputTargetMax" min="500" max="50000" step="500" aria-label="目標月付上限">
+            </div>
+          </div>
+        </div>
+
+        <!-- 焦點車款即時試算結果區 -->
+        <div class="loan-readout" id="loanReadout">
+          <!-- JS 動態渲染月付、總利息、本金占比與反推建議 -->
+        </div>
+
+        <!-- 預算情境管理列 -->
+        <div class="scenario-bar">
+          <div class="scenario-bar-head">
+            <h3>已保存的預算情境</h3>
+            <div class="scenario-save-row">
+              <input type="text" id="inputScenarioName" placeholder="輸入情境名稱，例如：信貸 4.5% / 60 期" maxlength="40" aria-label="新情境名稱">
+              <button type="button" class="btn btn-secondary" id="btnSaveScenario">儲存目前情境</button>
+            </div>
+          </div>
+          <div class="scenario-chips" id="scenarioChips" role="list">
+            <!-- JS 動態渲染情境標籤 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 篩選器與推薦權重 -->
+      <div class="panel filter-panel">
+        <div class="panel-header">
+          <div>
+            <h2>篩選條件與推薦排序</h2>
+            <p class="panel-desc">預設套用你的街車、三／四缸與二手高 CP 值偏好，可隨時放寬或調整排序。</p>
+          </div>
+          <button type="button" class="btn btn-link" id="btnResetFilters">重設篩選</button>
+        </div>
+
+        <div class="filter-controls">
+          <div class="field-group">
+            <label for="inputSearch">搜尋車款、特性或召回關鍵字</label>
+            <input type="search" id="inputSearch" placeholder="例如：MT-09、Z900、TPS、快排、四缸...">
+          </div>
+
+          <div class="filter-row-2">
+            <div class="field-group">
+              <label for="selectSortBy">排序依據</label>
+              <select id="selectSortBy">
+                <option value="score_desc">綜合推薦分（由高至低）</option>
+                <option value="monthly_asc">每月車貸（由低至高）</option>
+                <option value="price_asc">二手行情中位數（由低至高）</option>
+                <option value="commute_desc">日常通勤適合度（由高至低）</option>
+                <option value="power_desc">動力與熱血度（由高至低）</option>
+                <option value="fuel_desc">平均油耗（由省至耗）</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="selectRiskFilter">高里程／召回風險篩選</label>
+              <select id="selectRiskFilter">
+                <option value="all">全部風險等級</option>
+                <option value="low_only">僅看雙項皆低風險</option>
+                <option value="no_high">排除高風險車款</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="chip-filter-block">
+            <span class="chip-label">汽缸偏好</span>
+            <div class="toggle-group" id="cylinderFilters">
+              <button type="button" class="toggle-pill active" data-cyl="all">全部</button>
+              <button type="button" class="toggle-pill" data-cyl="3">三缸</button>
+              <button type="button" class="toggle-pill" data-cyl="4">四缸</button>
+              <button type="button" class="toggle-pill" data-cyl="other">單／雙缸及其他</button>
+            </div>
+          </div>
+
+          <div class="chip-filter-block">
+            <span class="chip-label">車況與預算門檻</span>
+            <div class="checkbox-row">
+              <label class="check-item">
+                <input type="checkbox" id="chkUsedOnly">
+                <span>僅看二手／中古車源</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="chkBudgetFitOnly">
+                <span>僅看月付未超過上限</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 精簡權重預覽與即時微調 -->
+          <div class="weights-box">
+            <div class="weights-head">
+              <span>推薦評分權重（加總自動標準化）</span>
+              <button type="button" class="btn btn-link" id="btnResetWeights">恢復預設</button>
+            </div>
+            <div class="weights-grid" id="weightsSliders">
+              <!-- JS 渲染 6 項權重拉桿 -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 檢視切換列 -->
+    <nav class="view-tabs-bar" aria-label="資料檢視切換">
+      <div class="tabs-left" role="tablist">
+        <button type="button" class="view-tab active" role="tab" aria-selected="true" data-view="ranking">
+          推薦排序總覽
+          <span class="tab-count" id="countVisibleBikes">5</span>
+        </button>
+        <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="compare">
+          完整規格與風險比較表
+          <span class="tab-count" id="countCompareBikes">5</span>
+        </button>
+        <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="scenarios">
+          多預算情境交叉試算
+          <span class="tab-count" id="countScenarios">3</span>
+        </button>
+      </div>
+      <div class="tabs-right">
+        <span class="compare-hint" id="compareSelectionInfo">已勾選 5 台納入比較</span>
+        <button type="button" class="btn btn-subtle" id="btnSelectAllCompare">全選比較</button>
+      </div>
+    </nav>
+
+    <!-- 檢視一：推薦排序總覽 -->
+    <section id="viewRanking" class="view-section active" aria-label="車款推薦排序">
+      <div id="rankingList" class="ranking-list">
+        <!-- JS 渲染排序後車款列表 -->
+      </div>
+    </section>
+
+    <!-- 檢視二：深度比較表 -->
+    <section id="viewCompare" class="view-section" aria-label="車款並排比較表" hidden>
+      <div class="table-toolbar">
+        <p class="table-note">表頭可快速移除單車或點「編輯」修改行情與實車確認紀錄；首欄左右捲動時會自動固定。</p>
+        <label class="check-item">
+          <input type="checkbox" id="chkHighlightBest" checked>
+          <span>標示同列較佳數值</span>
+        </label>
+      </div>
+      <div class="table-scroll">
+        <table class="compare-table" id="compareTable">
+          <!-- JS 動態渲染 -->
+        </table>
+      </div>
+    </section>
+
+    <!-- 檢視三：多預算情境交叉比較 -->
+    <section id="viewScenarios" class="view-section" aria-label="預算情境交叉試算" hidden>
+      <div class="table-toolbar">
+        <p class="table-note">一次對照你儲存的所有預算情境套用到各車款的「每月車貸／總利息／達標狀態」，快速看出哪台車最穩健。</p>
+      </div>
+      <div class="table-scroll">
+        <table class="scenario-matrix-table" id="scenarioMatrixTable">
+          <!-- JS 動態渲染 -->
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <p>資料存於瀏覽器本機 <code>localStorage</code>，支援隨時新增／編輯車款與匯出 JSON 備份；若需清除個人改動可一鍵還原預設資料。</p>
+      </div>
+      <div class="footer-actions">
+        <button type="button" class="btn btn-subtle" id="btnResetAllData">還原預設資料庫</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 側滑抽屜：新增／編輯車款 -->
+  <div class="drawer-backdrop" id="bikeDrawerBackdrop" hidden></div>
+  <aside class="drawer" id="bikeDrawer" aria-hidden="true" aria-labelledby="bikeDrawerTitle" role="dialog">
+    <div class="drawer-header">
+      <div>
+        <h2 id="bikeDrawerTitle">新增車款</h2>
+        <p class="drawer-sub">欄位設計與資料表同步，未確定的行情或規格請選擇「市場估計」或「待確認」。</p>
+      </div>
+      <button type="button" class="icon-btn" id="btnCloseBikeDrawer" aria-label="關閉編輯抽屜">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <form id="bikeForm" class="drawer-body">
+      <input type="hidden" id="fBikeId">
+
+      <fieldset class="form-section">
+        <legend>基本識別與官方規格</legend>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="fBrand">廠牌 *</label>
+            <input type="text" id="fBrand" required placeholder="例如：Honda / Triumph / Yamaha">
+          </div>
+          <div class="field-group">
+            <label for="fModel">車款名稱 *</label>
+            <input type="text" id="fModel" required placeholder="例如：CB650R / Street Triple 765 R">
+          </div>
+          <div class="field-group">
+            <label for="fGeneration">世代／年份區間</label>
+            <input type="text" id="fGeneration" placeholder="例如：2021–2024">
+          </div>
+          <div class="field-group">
+            <label for="fBodyStyle">車型分類</label>
+            <input type="text" id="fBodyStyle" value="街車" placeholder="街車／旅跑／復古街車">
+          </div>
+          <div class="field-group">
+            <label for="fCondition">評估車況</label>
+            <select id="fCondition">
+              <option value="used">二手／中古（優先）</option>
+              <option value="new">全新車</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fSpecsStatus">規格確認狀態</label>
+            <select id="fSpecsStatus">
+              <option value="official">官方規格</option>
+              <option value="market_est">市場參考估計</option>
+              <option value="pending">待實車確認</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fCylinders">汽缸數 *</label>
+            <select id="fCylinders">
+              <option value="3">3 缸（三缸）</option>
+              <option value="4">4 缸（四缸）</option>
+              <option value="2">2 缸（雙缸）</option>
+              <option value="1">1 缸（單缸）</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fCylinderLabel">引擎形式描述</label>
+            <input type="text" id="fCylinderLabel" placeholder="例如：並列四缸 / 並列三缸">
+          </div>
+          <div class="field-group">
+            <label for="fDisplacement">排氣量 (c.c.) *</label>
+            <input type="number" id="fDisplacement" required min="125" max="2500" step="1">
+          </div>
+          <div class="field-group">
+            <label for="fWetWeight">裝備重 (kg)</label>
+            <input type="number" id="fWetWeight" min="100" max="400" step="1">
+          </div>
+          <div class="field-group">
+            <label for="fSeatHeight">座高 (mm)</label>
+            <input type="number" id="fSeatHeight" min="650" max="950" step="1">
+          </div>
+          <div class="field-group">
+            <label for="fTankLiters">油箱容量 (L)</label>
+            <input type="number" id="fTankLiters" min="5" max="30" step="0.5">
+          </div>
+          <div class="field-group">
+            <label for="fHorsepower">馬力規格（文字）</label>
+            <input type="text" id="fHorsepower" placeholder="例如：約 115 ps / 10,000 rpm">
+          </div>
+          <div class="field-group">
+            <label for="fTorque">扭力規格（文字）</label>
+            <input type="text" id="fTorque" placeholder="例如：約 8.9 kg-m / 8,500 rpm">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>二手行情區間與油耗估計</legend>
+        <div class="form-grid-3">
+          <div class="field-group">
+            <label for="fPriceLow">行情低標 (NT$) *</label>
+            <input type="number" id="fPriceLow" required min="0" step="1000">
+          </div>
+          <div class="field-group">
+            <label for="fPriceMid">行情中位數 (NT$) *</label>
+            <input type="number" id="fPriceMid" required min="0" step="1000">
+          </div>
+          <div class="field-group">
+            <label for="fPriceHigh">行情高標 (NT$) *</label>
+            <input type="number" id="fPriceHigh" required min="0" step="1000">
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="fPriceStatus">行情驗證狀態</label>
+            <select id="fPriceStatus">
+              <option value="market_est">市場參考估計</option>
+              <option value="pending">待實車確認</option>
+              <option value="official">官方定價／已核實報價</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fFuelStatus">油耗驗證狀態</label>
+            <select id="fFuelStatus">
+              <option value="market_est">市場參考估計</option>
+              <option value="official">官方規格</option>
+              <option value="pending">待實車確認</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fPriceNote">二手行情備註（車源、年份、里程說明）</label>
+          <textarea id="fPriceNote" rows="2"></textarea>
+        </div>
+        <div class="form-grid-3">
+          <div class="field-group">
+            <label for="fFuelMin">油耗偏低 (km/L)</label>
+            <input type="number" id="fFuelMin" min="5" max="40" step="0.1">
+          </div>
+          <div class="field-group">
+            <label for="fFuelAvg">平均油耗 (km/L) *</label>
+            <input type="number" id="fFuelAvg" required min="5" max="40" step="0.1">
+          </div>
+          <div class="field-group">
+            <label for="fFuelMax">長途油耗 (km/L)</label>
+            <input type="number" id="fFuelMax" min="5" max="40" step="0.1">
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fFuelNote">油耗說明</label>
+          <input type="text" id="fFuelNote" placeholder="例如：快速道路約 19 km/L，市區約 15 km/L">
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>主觀評分（1–10 分，可依自身試乘調整）</legend>
+        <div class="form-grid-5">
+          <div class="field-group">
+            <label for="fScoreCommute">日常通勤</label>
+            <input type="number" id="fScoreCommute" min="1" max="10" step="0.1" required>
+          </div>
+          <div class="field-group">
+            <label for="fScorePower">動力熱血</label>
+            <input type="number" id="fScorePower" min="1" max="10" step="0.1" required>
+          </div>
+          <div class="field-group">
+            <label for="fScoreSound">聲浪魅力</label>
+            <input type="number" id="fScoreSound" min="1" max="10" step="0.1" required>
+          </div>
+          <div class="field-group">
+            <label for="fScoreMaint">維修親民度</label>
+            <input type="number" id="fScoreMaint" min="1" max="10" step="0.1" required>
+          </div>
+          <div class="field-group">
+            <label for="fScoreCp">CP 值</label>
+            <input type="number" id="fScoreCp" min="1" max="10" step="0.1" required>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fCommuteNote">通勤與騎姿評語</label>
+          <textarea id="fCommuteNote" rows="2"></textarea>
+        </div>
+        <div class="field-group">
+          <label for="fSoundNote">聲浪評語</label>
+          <input type="text" id="fSoundNote">
+        </div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="fMaintStatus">維修成本資料狀態</label>
+            <select id="fMaintStatus">
+              <option value="market_est">市場參考估計</option>
+              <option value="pending">待實車確認</option>
+              <option value="official">已核實報價</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fUpdatedAt">最後更新日期</label>
+            <input type="date" id="fUpdatedAt">
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fMaintNote">維修成本與耗材說明</label>
+          <textarea id="fMaintNote" rows="2"></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>高里程與召回／ECU 風險評估</legend>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="fHmLevel">高里程風險等級</label>
+            <select id="fHmLevel">
+              <option value="low">低風險</option>
+              <option value="medium">中風險（須檢查重點耗材）</option>
+              <option value="high">高風險（須預留整備金）</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fHmStatus">高里程資料狀態</label>
+            <select id="fHmStatus">
+              <option value="market_est">市場參考估計</option>
+              <option value="pending">待實車確認</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fHmNote">高里程檢查重點</label>
+          <textarea id="fHmNote" rows="2"></textarea>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="fEcuLevel">召回／ECU 風險等級</label>
+            <select id="fEcuLevel">
+              <option value="low">低風險</option>
+              <option value="medium">中風險（購前須查 VIN／外刷紀錄）</option>
+              <option value="high">高風險（重大已知案例未確認）</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="fEcuStatus">召回資料狀態</label>
+            <select id="fEcuStatus">
+              <option value="recall_verified">已查證召回公告</option>
+              <option value="market_est">市場經驗估計</option>
+              <option value="pending">待實車確認</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fEcuNote">召回或 ECU 風險說明</label>
+          <textarea id="fEcuNote" rows="3"></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>優缺點與來源註記</legend>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="fPros">優點（每行一項）</label>
+            <textarea id="fPros" rows="3" placeholder="每行輸入一項優點"></textarea>
+          </div>
+          <div class="field-group">
+            <label for="fCons">缺點（每行一項）</label>
+            <textarea id="fCons" rows="3" placeholder="每行輸入一項缺點"></textarea>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="fSourceNote">資料來源／看車筆記</label>
+          <input type="text" id="fSourceNote" placeholder="例如：8891 實車詢價、車友社團回報、總代理官網...">
+        </div>
+      </fieldset>
+
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-danger-outline" id="btnDeleteBike" hidden>刪除此車款</button>
+        <div class="drawer-footer-right">
+          <button type="button" class="btn btn-subtle" id="btnCancelBikeDrawer">取消</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitBike">儲存車款資料</button>
+        </div>
+      </div>
+    </form>
+  </aside>
+
+  <!-- 側滑抽屜：編輯個人通勤條件與偏好 -->
+  <div class="drawer-backdrop" id="profileDrawerBackdrop" hidden></div>
+  <aside class="drawer drawer-narrow" id="profileDrawer" aria-hidden="true" aria-labelledby="profileDrawerTitle" role="dialog">
+    <div class="drawer-header">
+      <div>
+        <h2 id="profileDrawerTitle">個人騎乘條件與通勤參數</h2>
+        <p class="drawer-sub">此設定會保存在本機，並影響單桶油通勤天數估算與推薦評分。</p>
+      </div>
+      <button type="button" class="icon-btn" id="btnCloseProfileDrawer" aria-label="關閉個人條件抽屜">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <form id="profileForm" class="drawer-body">
+      <div class="field-group">
+        <label for="pPurpose">主要用途</label>
+        <input type="text" id="pPurpose">
+      </div>
+      <div class="form-grid-2">
+        <div class="field-group">
+          <label for="pKmMin">單趟通勤下限 (km)</label>
+          <input type="number" id="pKmMin" min="1" max="200" step="1">
+        </div>
+        <div class="field-group">
+          <label for="pKmMax">單趟通勤上限 (km)</label>
+          <input type="number" id="pKmMax" min="1" max="300" step="1">
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="field-group">
+          <label for="pDaysPerMonth">每月通勤天數</label>
+          <input type="number" id="pDaysPerMonth" min="1" max="31" step="1">
+        </div>
+        <div class="field-group">
+          <label for="pFuelPrice">參考油價 (NT$/L)</label>
+          <input type="number" id="pFuelPrice" min="15" max="60" step="0.5">
+        </div>
+      </div>
+      <div class="field-group">
+        <label>偏好汽缸數（納入聲浪與風格加分）</label>
+        <div class="checkbox-row">
+          <label class="check-item"><input type="checkbox" id="pCyl3" value="3"><span>三缸</span></label>
+          <label class="check-item"><input type="checkbox" id="pCyl4" value="4"><span>四缸</span></label>
+          <label class="check-item"><input type="checkbox" id="pCyl2" value="2"><span>雙缸</span></label>
+          <label class="check-item"><input type="checkbox" id="pCyl1" value="1"><span>單缸</span></label>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="check-item">
+          <input type="checkbox" id="pPreferUsed">
+          <span>優先考慮二手紅牌並給予高 CP 值加權</span>
+        </label>
+      </div>
+
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-subtle" id="btnResetProfile">恢復預設偏好</button>
+        <div class="drawer-footer-right">
+          <button type="button" class="btn btn-subtle" id="btnCancelProfileDrawer">取消</button>
+          <button type="submit" class="btn btn-primary">套用偏好設定</button>
+        </div>
+      </div>
+    </form>
+  </aside>
+
+  <!-- 輕量操作回饋通知 -->
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+/**
+ * 台灣紅牌街車選購與貸款比較資料庫 (data.js)
+ * ------------------------------------------------------------
+ * 資料設計原則：
+ * 1. 所有欄位結構扁平、語意清楚，方便日後手動編輯或透過網頁匯出／匯入 JSON。
+ * 2. 明確區分「資料確認狀態 (verification)」：
+ *    - "official"        : 官方公開規格（排氣量、缸數、座高、油箱等）
+ *    - "recall_verified" : 已查證之公開召回／原廠公告資訊（購買二手仍須核對車身號碼）
+ *    - "market_est"      : 市場參考區間／車主實測估計（受年份、里程、改裝與車況影響，非保證價）
+ *    - "pending"         : 待實車確認／尚未核實，請依實際看車結果更新
+ */
+(function (root) {
+  'use strict';
+
+  const SCHEMA_VERSION = 1;
+
+  const VERIFICATION_META = {
+    official: {
+      label: '官方規格',
+      shortLabel: '已確認規格',
+      tone: 'verified',
+      description: '依據原廠或台灣總代理公開規格表整理（各年式細微差異仍建議核對行照／規格書）。'
+    },
+    recall_verified: {
+      label: '已查證召回',
+      shortLabel: '查證公告',
+      tone: 'info',
+      description: '依據原廠／台灣交通部車安網公開召回資訊整理，實車是否已完成回廠仍需以 VIN 查詢。'
+    },
+    market_est: {
+      label: '市場參考估計',
+      shortLabel: '市場估計',
+      tone: 'estimate',
+      description: '依台灣中古車源與車友實測整理的參考範圍，非確定行情或保固數據，請依實車議價更新。'
+    },
+    pending: {
+      label: '待實車確認',
+      shortLabel: '待確認',
+      tone: 'pending',
+      description: '尚未驗證或個人自訂暫填資料，看車或詢價後請直接點選編輯更新。'
+    }
+  };
+
+  /**
+   * 老大的預設個人騎乘條件與偏好（可於介面調整並儲存）
+   */
+  const DEFAULT_USER_PROFILE = {
+    purpose: '通勤／上學／上班（偶爾熱血）',
+    oneWayKmMin: 25,
+    oneWayKmMax: 50,
+    commuteDaysPerMonth: 22,
+    fuelPricePerLiter: 31.5, // 95/98 無鉛參考油價，使用者可調整
+    preferredBodyStyle: '街車',
+    preferredCylinders: [3, 4],
+    preferUsed: true,
+    targetMonthlyMin: 3000,
+    targetMonthlyMax: 5000,
+    weights: {
+      commute: 24,      // 日常通勤適合度（單趟 25–50km）
+      valueBudget: 24,  // CP 值與每月 3,000–5,000 負擔達成度
+      powerThrill: 18,  // 動力強悍與偶爾熱血爽度
+      sound: 12,        // 三缸／四缸聲浪魅力
+      reliability: 14,  // 妥善率、高里程與召回/ECU風險控管
+      economy: 8        // 油耗與維修保養成本
+    }
+  };
+
+  /**
+   * 預設貸款試算參數
+   */
+  const DEFAULT_LOAN_CONFIG = {
+    priceMode: 'mid',         // 'low' | 'mid' | 'high' | 'custom'
+    customPrice: 240000,
+    downPayment: 80000,
+    annualRate: 6.0,          // % 年利率（台灣二手重機分期／信貸常見落在約 3%~12%，視方案而異）
+    termMonths: 48,           // 期數（月）
+    targetMonthlyMin: 3000,
+    targetMonthlyMax: 5000
+  };
+
+  /**
+   * 內建預算情境範本（使用者可新增、覆蓋、刪除、匯出）
+   */
+  const DEFAULT_SCENARIOS = [
+    {
+      id: 'scn-balanced-48',
+      name: '均衡主力（頭期 8 萬 / 48 期）',
+      note: '鎖定 20–28 萬二手紅牌，多數熱門車款可貼近或落在 3,000–5,000 元／月。',
+      createdAt: '2026-12-30',
+      config: {
+        priceMode: 'mid',
+        customPrice: 240000,
+        downPayment: 80000,
+        annualRate: 6.0,
+        termMonths: 48,
+        targetMonthlyMin: 3000,
+        targetMonthlyMax: 5000
+      }
+    },
+    {
+      id: 'scn-conservative-60',
+      name: '保守月付 3,500（頭期 6 萬 / 60 期）',
+      note: '降低頭期門檻、拉長至 60 期，保留更多現金給護具、輪胎、過戶與首波大保養。',
+      createdAt: '2026-12-30',
+      config: {
+        priceMode: 'low',
+        customPrice: 200000,
+        downPayment: 60000,
+        annualRate: 6.5,
+        termMonths: 60,
+        targetMonthlyMin: 3000,
+        targetMonthlyMax: 4200
+      }
+    },
+    {
+      id: 'scn-stretch-gen4',
+      name: '高頭期拚新世代（頭期 16 萬 / 60 期）',
+      note: '評估直上 MT-09 三代頂規或四代新古車時，需要多少頭期才能守住月付 5,000 上限。',
+      createdAt: '2026-12-30',
+      config: {
+        priceMode: 'mid',
+        customPrice: 360000,
+        downPayment: 160000,
+        annualRate: 5.5,
+        termMonths: 60,
+        targetMonthlyMin: 3000,
+        targetMonthlyMax: 5000
+      }
+    }
+  ];
+
+  /**
+   * 首批預設車款資料
+   * 注意：所有二手行情、實際油耗與維修費用皆標註為 market_est（市場參考估計），
+   * 並附上明確來源備註與最後更新日期，避免把浮動市場資訊誤當成確定事實。
+   */
+  const DEFAULT_BIKES = [
+    {
+      id: 'mt09-gen4',
+      brand: 'Yamaha',
+      model: 'MT-09 四代 (Gen 4)',
+      generation: '2024–現今',
+      bodyStyle: '街車',
+      condition: 'used', // 優先以新古／二手視角評估，可切換為 new
+      displacementCc: 890,
+      cylinders: 3,
+      cylinderLabel: '並列三缸 (CP3)',
+      horsepowerText: '約 119 ps / 10,000 rpm（依各市場法規略有差異）',
+      torqueText: '約 9.5 kg-m / 7,000 rpm',
+      wetWeightKg: 193,
+      seatHeightMm: 825,
+      tankLiters: 14,
+      priceRange: {
+        low: 340000,
+        mid: 380000,
+        high: 430000,
+        status: 'market_est',
+        note: '台灣 2024+ 新古／二手車源尚少，價格受標準版／Y-AMT／SP 與改裝件影響大，請依實際車行報價更新。'
+      },
+      specsStatus: 'official',
+      fuelEconomy: {
+        minKmL: 16.5,
+        avgKmL: 19.0,
+        maxKmL: 20.4,
+        status: 'market_est',
+        note: '官方測試參考約 20.4 km/L（Y-AMT 約 17.5 km/L）；實際通勤依塞車與右手開度浮動。'
+      },
+      scores: {
+        commute: 8.4,      // 1–10：騎姿更貼近運動前傾微調、有定速與新世代電控、14L油箱略小
+        power: 9.5,        // CP3 低中轉扭力爆發強悍
+        sound: 9.2,        // 三缸進氣聲浪與四代油箱聲學導孔加成
+        maintenance: 7.2,  // 分數越高代表維修保養越親民（10=極省，1=昂貴）
+        valueCp: 6.8       // 新古車價高，對 3,000–5,000 月付目標較吃力
+      },
+      risks: {
+        highMileageLevel: 'low', // low | medium | high
+        highMileageNote: '年份最新、市場車源里程普遍偏低，引擎本體承襲成熟 CP3 架構；但長期高里程表現仍待時間驗證。',
+        highMileageStatus: 'market_est',
+        recallEcuLevel: 'medium',
+        recallEcuNote: '2025 年前後 Yamaha 針對 MT-09 (MTN890) 發布 TPS 節流閥位置感知器與 ECU 軟體更新召回（避免怠速不穩／異常熄火）。購買二手務必上台灣山葉官網以車身號碼 (VIN) 查核是否已回廠處理，且若前車主曾外刷 ECU 需確認回廠順序。',
+        recallEcuStatus: 'recall_verified'
+      },
+      maintenanceNote: '日系公司車料件供應穩定，但四代電控、5 吋 TFT、Brembo 直推總泵等專屬件單價高於二代；3 缸火星塞與機油保養屬中量級紅牌常態。',
+      maintenanceStatus: 'market_est',
+      commuteNote: '六軸 IMU、定速巡航、進退快排與輕量化車重對單趟 25–50 km 快速道路通勤很加分；缺點是 14L 油箱續航偏短（約每 2–3 天加油）且騎姿較三代略微戰鬥。',
+      soundNote: '三缸獨特低沉嘶吼＋四代油箱上方聲學格柵放大進氣聲浪，中轉域辨識度極高。',
+      pros: [
+        '最新電控最完整（六軸 IMU、定速巡航、三代進退快排、5 吋 TFT 支援導航）',
+        '升級 Brembo 直推總泵與更細緻騎乘三角，操控與制動回饋出色',
+        'CP3 890cc 扭力飽滿，快速道路超車與偶爾跑山爽度滿分'
+      ],
+      cons: [
+        '二手／新古車價偏高，若要守住月付 3,000–5,000 元需要準備較高頭期款',
+        '14L 油箱搭配單趟 25–50 km 通勤，加油頻率明顯高於 Z900／GSX-S750',
+        '需核對 TPS／ECU 召回紀錄，若為水貨車後續召回處理成本較高'
+      ],
+      updatedAt: '2026-12-30',
+      sourceNote: '規格參考台灣山葉與公開媒體資料；召回參考 2025 Yamaha TPS/ECU 召回公告；二手價為市場估算，待實車核對。'
+    },
+    {
+      id: 'mt09-gen3',
+      brand: 'Yamaha',
+      model: 'MT-09 三代 (Gen 3)',
+      generation: '2021–2023',
+      bodyStyle: '街車',
+      condition: 'used',
+      displacementCc: 889,
+      cylinders: 3,
+      cylinderLabel: '並列三缸 (CP3)',
+      horsepowerText: '約 119 ps / 10,000 rpm',
+      torqueText: '約 9.5 kg-m / 7,000 rpm',
+      wetWeightKg: 189,
+      seatHeightMm: 825,
+      tankLiters: 14,
+      priceRange: {
+        low: 250000,
+        mid: 285000,
+        high: 325000,
+        status: 'market_est',
+        note: '台灣 2021–2023 年式流通穩定，車況佳、低里程或 SP 版價格常上探 30 萬以上；請依實際車源更新。'
+      },
+      specsStatus: 'official',
+      fuelEconomy: {
+        minKmL: 17.0,
+        avgKmL: 19.2,
+        maxKmL: 20.4,
+        status: 'market_est',
+        note: '台灣能源局官方測試參考約 20.4 km/L；實車通勤約 17–20 km/L，視路段順暢度而定。'
+      },
+      scores: {
+        commute: 8.6,
+        power: 9.4,
+        sound: 8.8,
+        maintenance: 7.7,
+        valueCp: 8.4
+      },
+      risks: {
+        highMileageLevel: 'low',
+        highMileageNote: '目前多數車源年份約 3–5 年，高里程風險低至中；選購時仍應檢視鏈條齒盤、前叉油封、節流閥清潔與定期大保養單據。',
+        highMileageStatus: 'market_est',
+        recallEcuLevel: 'medium',
+        recallEcuNote: '三代 (MTN890) 同樣屬於 Yamaha TPS 感知器與 ECU 軟體更新召回影響範圍（早期 2021 亦有軟體調整案例）。看車務必查核 VIN 召回履歷，並確認是否有未復原的外刷 ECU 或改裝排氣管驗車問題。',
+        recallEcuStatus: 'recall_verified'
+      },
+      maintenanceNote: '台灣保有量大、副廠與原廠零件容易取得；保養成本屬日系中量級街車合理範圍，189 kg 輕車重對輪胎與煞車皮消耗相對友善。',
+      maintenanceStatus: 'market_est',
+      commuteNote: '189 kg 超輕車重加上直立偏輕鬆的街車三角、標配進退快排與六軸 IMU 防護，單趟 25–50 km 兼顧安全與靈活度；唯獨 14L 油箱續航偏短且頭燈外型評價兩極。',
+      soundNote: '889cc CP3 三缸排氣與進氣聲浪俐落帶勁，拉轉反應比二代更線性綿密。',
+      pros: [
+        '世代升級幅度最大：889cc 新引擎、輕量化車架、旋壓輪框與六軸 IMU 電控',
+        '189 kg 裝備重在紅牌街車中極為輕盈，市區牽車與通勤零壓力',
+        '相較四代省下近 8–10 萬車價，同時享有核心引擎與電控架構，CP 值平衡'
+      ],
+      cons: [
+        '二手價仍偏中高，若低頭期貸款，月付容易跨過 5,000 元門檻',
+        '必須核實 TPS／ECU 召回是否完成，且改管車源多須確認原廠管或合格認證',
+        '14L 油箱對每天 50–100 km 通勤族而言加油次數較頻繁'
+      ],
+      updatedAt: '2026-12-30',
+      sourceNote: '規格參考原廠公開資料；召回參考 Yamaha TPS/ECU 召回資訊；二手行情與實測油耗為參考區間。'
+    },
+    {
+      id: 'mt09-gen2',
+      brand: 'Yamaha',
+      model: 'MT-09 二代 (Gen 2)',
+      generation: '2017–2020',
+      bodyStyle: '街車',
+      condition: 'used',
+      displacementCc: 847,
+      cylinders: 3,
+      cylinderLabel: '並列三缸 (CP3)',
+      horsepowerText: '約 115 ps / 10,000 rpm',
+      torqueText: '約 8.9 kg-m / 8,500 rpm',
+      wetWeightKg: 193,
+      seatHeightMm: 820,
+      tankLiters: 14,
+      priceRange: {
+        low: 175000,
+        mid: 215000,
+        high: 265000,
+        status: 'market_est',
+        note: '2017–2020 年式價差大，視里程、年份、公司車／水貨與改裝懸吊排氣而定，建議實車檢視耗材再出價。'
+      },
+      specsStatus: 'official',
+      fuelEconomy: {
+        minKmL: 15.5,
+        avgKmL: 18.0,
+        maxKmL: 19.5,
+        status: 'market_est',
+        note: '官方參考約 18–19 km/L；實車通勤依油門習慣約 15.5–19 km/L。'
+      },
+      scores: {
+        commute: 7.8,
+        power: 9.1,
+        sound: 8.9,
+        maintenance: 7.9,
+        valueCp: 9.0
+      },
+      risks: {
+        highMileageLevel: 'medium',
+        highMileageNote: '車齡已達 6–9 年，市場上 3–6 萬公里以上車源漸多。CP3 本體耐用度佳，但高里程須特別留意內鏈張力器異音、離合器片、前叉漏油、車台軸承與電系老化，以及原車主是否激烈操駕。',
+        highMileageStatus: 'market_est',
+        recallEcuLevel: 'low',
+        recallEcuNote: '二代為 847cc 世代，非 2025 MTN890 TPS 召回主力批號，但仍應查核各年份個別召回（如早期把手冠座等歷史案件）與前車主是否刷過 ECU／拔除含氧感知器，避免驗車與怠速異常。',
+        recallEcuStatus: 'market_est'
+      },
+      maintenanceNote: '零件流通極廣、外廠技師熟悉度高，維修保養門檻低；但購車時應預留 1.5–3 萬元整備預算（輪胎、大保、油封、煞車油與電瓶）。',
+      maintenanceStatus: 'market_est',
+      commuteNote: '雙眼 LED 外型經典、820mm 座高與輕車重好上手，滑動離合器＋升檔快排（原配僅升檔）讓通勤輕鬆；但無六軸 IMU、懸吊偏軟且油門反應較衝，雨天長途通勤需靠右手細膩控制。',
+      soundNote: '847cc CP3 低轉扭力湧現直接，聲浪原始狂野，非常有「扭力大師」個性。',
+      pros: [
+        '入手門檻比三代、四代低一截，搭配適度頭期就能輕鬆壓在月付 3,000–5,000 元',
+        '847cc 三缸爆發力依然猛烈，雙眼頭燈外型在車圈人氣極高',
+        '外廠維修資源最豐富，耗材與改裝品選擇多'
+      ],
+      cons: [
+        '車齡 6–9 年，高里程與耗材翻新成本需列入總購車預算評估',
+        '缺乏六軸 IMU 與彎道電控，原廠懸吊支撐性較三／四代弱、熱血操駕常需升級',
+        '二手改裝車比例高，須小心不明外刷 ECU、調表或無認證排氣管'
+      ],
+      updatedAt: '2026-12-30',
+      sourceNote: '規格參考公開年式資料；二手行情、高里程與整備成本為市場經驗估計，看車後請更新。'
+    },
+    {
+      id: 'kawasaki-z900',
+      brand: 'Kawasaki',
+      model: 'Z900 (2020–2024 年式為主)',
+      generation: '2017–2024（建議優先看 2020+ 改款）',
+      bodyStyle: '街車',
+      condition: 'used',
+      displacementCc: 948,
+      cylinders: 4,
+      cylinderLabel: '並列四缸',
+      horsepowerText: '約 125 ps / 9,500 rpm（依年式／地區微調）',
+      torqueText: '約 9.9 kg-m / 7,700 rpm',
+      wetWeightKg: 212,
+      seatHeightMm: 795,
+      tankLiters: 17,
+      priceRange: {
+        low: 165000,
+        mid: 215000,
+        high: 265000,
+        status: 'market_est',
+        note: '2017–2019 早期款常落於 13–17 萬；2020+ 具 TFT 儀表與 KTRC 循跡版本多落在 18–26 萬區間，為市場估算請依實車更新。'
+      },
+      specsStatus: 'official',
+      fuelEconomy: {
+        minKmL: 14.0,
+        avgKmL: 16.5,
+        maxKmL: 19.0,
+        status: 'market_est',
+        note: '市區擁擠路段約 13–15 km/L，快速道路巡航約 17–19 km/L；準公升排氣量油耗略高於三缸。'
+      },
+      scores: {
+        commute: 8.3,
+        power: 9.4,
+        sound: 9.3,
+        maintenance: 7.8,
+        valueCp: 9.2
+      },
+      risks: {
+        highMileageLevel: 'low',
+        highMileageNote: 'Kawasaki 948cc 直四引擎成熟度與耐用口碑佳，5–8 萬公里以上案例普遍；高里程主要注意電盤內仁、水箱散熱與前叉油封老化。',
+        highMileageStatus: 'market_est',
+        recallEcuLevel: 'low',
+        recallEcuNote: '台灣曾於 2018 年針對早期 2016–2017 生產批號發布「後懸吊托架鎖點強化」召回，海外 2019 年式亦有 ABS 液壓單體召回紀錄。2020+ 世代重大召回較少，但市場上外刷 ECU 解封印比例高，購車時應確認是否已刷寫、故障燈與驗車排放正常。',
+        recallEcuStatus: 'recall_verified'
+      },
+      maintenanceNote: '四缸火星塞與機油量略高於三缸，但結構單純耐操、日系耗材易取得；若選公司車，總代理保修與召回紀錄較透明。',
+      maintenanceStatus: 'market_est',
+      commuteNote: '795mm 親民座高＋17L 大油箱對單趟 25–50 km 通勤超友善（續航遠勝 MT-09），中低轉扭力飽滿超車不費力；缺點是 212 kg 牽車略沉，且夏天市區塞車引擎散熱較有感、高轉手把略有麻震。',
+      soundNote: '準公升四缸聲浪渾厚綿密，高轉延伸飽滿度極佳，是四缸街車控的經典甜味。',
+      pros: [
+        '948cc 四缸動力飽滿＋2020+ 改款有 KTRC 循跡與 TFT 儀表，二手 CP 值極高',
+        '17L 大油箱＋795mm 低座高，單趟 25–50 km 通勤續航與雙腳著地性都很安心',
+        '價格帶容易切進每月 3,000–5,000 元貸款區間，且直四引擎耐操口碑穩定'
+      ],
+      cons: [
+        '212 kg 車重比 MT-09 重約 20 kg，狹窄停車格移車較吃力',
+        '948cc 油耗較高，若單趟 50 km 且常塞車，每月油錢會比三缸與 750cc 多出一截',
+        '夏天市區停等紅燈引擎熱度較明顯，且原廠未配進退快排（視改裝與最新年式）'
+      ],
+      updatedAt: '2026-12-30',
+      sourceNote: '規格與召回參考公開資料與車安網紀錄；二手價與實際油耗為市場參考區間，非確定成交價。'
+    },
+    {
+      id: 'suzuki-gsxs750',
+      brand: 'Suzuki',
+      model: 'GSX-S750',
+      generation: '2017–2021（已停產）',
+      bodyStyle: '街車',
+      condition: 'used',
+      displacementCc: 749,
+      cylinders: 4,
+      cylinderLabel: '並列四缸',
+      horsepowerText: '約 114 ps / 10,500 rpm',
+      torqueText: '約 8.3 kg-m / 9,000 rpm',
+      wetWeightKg: 213,
+      seatHeightMm: 820,
+      tankLiters: 16,
+      priceRange: {
+        low: 155000,
+        mid: 205000,
+        high: 255000,
+        status: 'market_est',
+        note: '台灣市場開價落差大（高里程／急售可低於 18 萬，低里程美品開價可達 24–27 萬），請以實車議價結果更新。'
+      },
+      specsStatus: 'official',
+      fuelEconomy: {
+        minKmL: 15.5,
+        avgKmL: 18.0,
+        maxKmL: 22.0,
+        status: 'market_est',
+        note: '市區約 15–16 km/L，快速道路定速順騎不少車主實測可達 20–23 km/L，長途通勤油耗亮眼。'
+      },
+      scores: {
+        commute: 8.2,
+        power: 8.5,
+        sound: 9.0,
+        maintenance: 8.3,
+        valueCp: 9.1
+      },
+      risks: {
+        highMileageLevel: 'low',
+        highMileageNote: '承襲 GSX-R750 跑車名機血統，機械耐用度在車友間口碑極佳（高里程 5–10 萬公里案例多）。但因已停產且車齡漸增，看車需檢查整流器、汽油泵浦、離合器片與外觀件庫存狀況。',
+        highMileageStatus: 'market_est',
+        recallEcuLevel: 'low',
+        recallEcuNote: '台灣台鈴曾針對 2017–2018 年式發布「汽油泵浦 O 型環密封瑕疵」召回，購買早期年份務必核對是否已回廠處理。電控結構相對單純，ECU 原廠穩定度高，僅須留意前車主是否自行刷寫 Woolich 等外廠程式。',
+        recallEcuStatus: 'recall_verified'
+      },
+      maintenanceNote: '機械架構單純穩定、原廠零件與耗材價格在四缸紅牌中相對親民；唯一小提醒是車款已停產，未來特殊車殼外觀件待料時間可能拉長。',
+      maintenanceStatus: 'market_est',
+      commuteNote: '具備「低轉輔助 (Low RPM Assist)」起步防熄火＋三段 TCS＋16L 油箱，快速道路長途巡航平順且省油；5,000 轉前溫馴好騎、高轉拉開又有仿賽延伸感，唯獨車重 213 kg 且無滑動離合器／快排。',
+      soundNote: '承襲阿魯 750 引擎基因，原廠排氣聲浪就相當渾厚扎實，高轉四缸高亢綿密很迷人。',
+      pros: [
+        '高耐操四缸名機＋16L 油箱＋快速道路油耗表現亮眼，適合長距離每日通勤',
+        '二手入手門檻親民，搭配小額頭期就能穩穩落在月付 3,000–5,000 元甜蜜帶',
+        '低轉滑順好操控、高轉有仿賽聲浪延伸性，維護結構單純、電子故障風險低'
+      ],
+      cons: [
+        '低轉扭力爆發感不如 MT-09 與 Z900，需要拉轉才會有強烈推背感',
+        '已停產且配備偏傳統（無 TFT 螢幕、無滑動離合器與快排、213 kg 車重偏沉）',
+        '2017–2018 年份須確認汽油泵浦 O 型環召回是否已完成'
+      ],
+      updatedAt: '2026-12-30',
+      sourceNote: '規格與召回參考台鈴／公開資料；二手行情、油耗與高里程經驗為市場參考估算。'
+    }
+  ];
+
+  root.MOTO_DATA = {
+    SCHEMA_VERSION,
+    VERIFICATION_META,
+    DEFAULT_USER_PROFILE,
+    DEFAULT_LOAN_CONFIG,
+    DEFAULT_SCENARIOS,
+    DEFAULT_BIKES
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = root.MOTO_DATA;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+
+/**
+ * 重機貸款試算與個人化推薦評分引擎 (calc.js)
+ * ------------------------------------------------------------
+ * 純函式模組：同時支援瀏覽器 (window.MotoCalc) 與 Node.js 單元測試。
+ */
+(function (root) {
+  'use strict';
+
+  /**
+   * 取得車款依目前價格模式對應的基準車價
+   */
+  function getBikePrice(bike, loanConfig) {
+    if (!bike || !bike.priceRange) return Math.max(0, Number(loanConfig && loanConfig.customPrice) || 0);
+    const mode = (loanConfig && loanConfig.priceMode) || 'mid';
+    if (mode === 'low') return Number(bike.priceRange.low) || 0;
+    if (mode === 'high') return Number(bike.priceRange.high) || 0;
+    if (mode === 'custom' && loanConfig && Number.isFinite(Number(loanConfig.customPrice))) {
+      return Math.max(0, Number(loanConfig.customPrice));
+    }
+    return Number(bike.priceRange.mid) || Number(bike.priceRange.low) || 0;
+  }
+
+  /**
+   * 本息平均攤還法 (PMT) 計算每月車貸、總利息、總還款與目標達成狀態
+   */
+  function calculateLoan({ price, downPayment, annualRate, termMonths, targetMin = 3000, targetMax = 5000 }) {
+    const safePrice = Math.max(0, Number(price) || 0);
+    const rawDown = Math.max(0, Number(downPayment) || 0);
+    const effectiveDown = Math.min(safePrice, rawDown);
+    const principal = Math.max(0, safePrice - effectiveDown);
+    const safeTerms = Math.max(1, Math.round(Number(termMonths) || 1));
+    const safeRate = Math.max(0, Number(annualRate) || 0);
+    const monthlyRate = safeRate / 100 / 12;
+
+    let monthlyPayment = 0;
+    if (principal > 0) {
+      if (monthlyRate === 0) {
+        monthlyPayment = principal / safeTerms;
+      } else {
+        const factor = Math.pow(1 + monthlyRate, safeTerms);
+        monthlyPayment = (principal * monthlyRate * factor) / (factor - 1);
+      }
+    }
+
+    const totalLoanRepayment = monthlyPayment * safeTerms;
+    const totalInterest = Math.max(0, totalLoanRepayment - principal);
+    const totalCostWithDown = effectiveDown + totalLoanRepayment;
+    const interestRatioPct = principal > 0 ? (totalInterest / principal) * 100 : 0;
+
+    // 判斷是否落在目標區間
+    let budgetStatus = 'within'; // 'below' | 'within' | 'over' | 'cash'
+    if (principal === 0) {
+      budgetStatus = 'cash';
+    } else if (monthlyPayment > targetMax) {
+      budgetStatus = 'over';
+    } else if (monthlyPayment < targetMin) {
+      budgetStatus = 'below';
+    }
+
+    // 反推：若想壓在 targetMax 以內，至少需要多少頭期款
+    const maxPrincipalForTarget = solveMaxPrincipal(targetMax, safeRate, safeTerms);
+    const minDownForTargetMax = Math.max(0, Math.ceil(safePrice - maxPrincipalForTarget));
+    const extraDownNeeded = Math.max(0, Math.ceil(minDownForTargetMax - effectiveDown));
+
+    // 反推：維持現有頭期款，最少需要幾期才能壓在 targetMax 以內（最多檢視到 120 期）
+    let minTermForTargetMax = null;
+    if (principal > 0) {
+      if (monthlyRate > 0 && principal * monthlyRate >= targetMax) {
+        minTermForTargetMax = null; // 月息本身已大於等於目標月付，拉長期數也無法達成
+      } else if (monthlyRate === 0) {
+        minTermForTargetMax = targetMax > 0 ? Math.ceil(principal / targetMax) : null;
+      } else {
+        const ratio = 1 - (principal * monthlyRate) / targetMax;
+        if (ratio > 0) {
+          const solved = Math.ceil(-Math.log(ratio) / Math.log(1 + monthlyRate));
+          minTermForTargetMax = solved <= 120 ? solved : null;
+        }
+      }
+    } else {
+      minTermForTargetMax = 0;
+    }
+
+    return {
+      price: Math.round(safePrice),
+      downPayment: Math.round(effectiveDown),
+      principal: Math.round(principal),
+      annualRate: safeRate,
+      termMonths: safeTerms,
+      monthlyPayment: Math.round(monthlyPayment),
+      exactMonthlyPayment: monthlyPayment,
+      totalInterest: Math.round(totalInterest),
+      totalLoanRepayment: Math.round(totalLoanRepayment),
+      totalCostWithDown: Math.round(totalCostWithDown),
+      interestRatioPct: Number(interestRatioPct.toFixed(1)),
+      budgetStatus,
+      minDownForTargetMax,
+      extraDownNeeded,
+      minTermForTargetMax
+    };
+  }
+
+  /**
+   * 給定目標月付額、年利率與期數，反推可承擔之最大貸款本金 (PV)
+   */
+  function solveMaxPrincipal(targetMonthly, annualRate, termMonths) {
+    const pmt = Math.max(0, Number(targetMonthly) || 0);
+    const n = Math.max(1, Math.round(Number(termMonths) || 1));
+    const r = Math.max(0, Number(annualRate) || 0) / 100 / 12;
+    if (pmt === 0) return 0;
+    if (r === 0) return pmt * n;
+    const factor = Math.pow(1 + r, n);
+    return (pmt * (factor - 1)) / (r * factor);
+  }
+
+  /**
+   * 估算單趟 25–50km 通勤情境下的續航與參考油費（明確屬參考估計值）
+   */
+  function calculateCommuteMetrics(bike, userProfile) {
+    const oneWayAvg = ((Number(userProfile.oneWayKmMin) || 25) + (Number(userProfile.oneWayKmMax) || 50)) / 2;
+    const dailyRoundTripKm = oneWayAvg * 2;
+    const monthlyKm = dailyRoundTripKm * (Number(userProfile.commuteDaysPerMonth) || 22);
+    const avgKmL = Number(bike && bike.fuelEconomy && bike.fuelEconomy.avgKmL) || 17;
+    const tankLiters = Number(bike && bike.tankLiters) || 14;
+    const fuelPrice = Number(userProfile.fuelPricePerLiter) || 31.5;
+
+    // 保留約 18% 油箱安全餘量計算實際加油週期
+    const usableLiters = tankLiters * 0.82;
+    const safeRangeKm = usableLiters * avgKmL;
+    const commuteDaysPerTank = dailyRoundTripKm > 0 ? safeRangeKm / dailyRoundTripKm : 0;
+    const monthlyFuelLiters = avgKmL > 0 ? monthlyKm / avgKmL : 0;
+    const monthlyFuelCost = monthlyFuelLiters * fuelPrice;
+
+    return {
+      dailyRoundTripKm: Math.round(dailyRoundTripKm),
+      monthlyKm: Math.round(monthlyKm),
+      safeRangeKm: Math.round(safeRangeKm),
+      commuteDaysPerTank: Number(commuteDaysPerTank.toFixed(1)),
+      monthlyFuelCost: Math.round(monthlyFuelCost)
+    };
+  }
+
+  function riskToScore(level) {
+    if (level === 'low') return 9.0;
+    if (level === 'medium') return 6.2;
+    if (level === 'high') return 3.2;
+    return 6.0;
+  }
+
+  /**
+   * 計算老大的個人化加權推薦總分（0–100 分）與各項透明細分
+   */
+  function scoreBike(bike, loanConfig, userProfile) {
+    const price = getBikePrice(bike, loanConfig);
+    const loan = calculateLoan({
+      price,
+      downPayment: loanConfig.downPayment,
+      annualRate: loanConfig.annualRate,
+      termMonths: loanConfig.termMonths,
+      targetMin: loanConfig.targetMonthlyMin,
+      targetMax: loanConfig.targetMonthlyMax
+    });
+    const commuteMetrics = calculateCommuteMetrics(bike, userProfile);
+    const scores = bike.scores || {};
+
+    // 1. 通勤適合度（基礎通勤分 + 續航適配微調）
+    const rangeBonus = commuteMetrics.commuteDaysPerTank >= 3.2 ? 0.5 : commuteMetrics.commuteDaysPerTank >= 2.5 ? 0.0 : -0.4;
+    const commuteScore = clamp((Number(scores.commute) || 7) + rangeBonus, 1, 10);
+
+    // 2. CP 值與月付目標達成度
+    let budgetFit = 10;
+    if (loan.budgetStatus === 'within' || loan.budgetStatus === 'cash') {
+      budgetFit = 10;
+    } else if (loan.budgetStatus === 'below') {
+      budgetFit = 9.6; // 更輕鬆低於 3,000 也很好
+    } else {
+      const overAmount = loan.monthlyPayment - loanConfig.targetMonthlyMax;
+      // 每超出 500 元扣約 1.1 分，最低 2.5 分
+      budgetFit = clamp(9.2 - (overAmount / 500) * 1.1, 2.5, 9.2);
+    }
+    const usedBonus = userProfile.preferUsed && bike.condition === 'used' ? 0.4 : 0;
+    const valueBudgetScore = clamp((Number(scores.valueCp) || 7) * 0.55 + budgetFit * 0.45 + usedBonus, 1, 10);
+
+    // 3. 動力與偶爾熱血
+    const powerThrillScore = clamp(Number(scores.power) || 7, 1, 10);
+
+    // 4. 聲浪與汽缸偏好
+    const preferredCyls = Array.isArray(userProfile.preferredCylinders) ? userProfile.preferredCylinders : [3, 4];
+    const cylMatchBonus = preferredCyls.includes(Number(bike.cylinders)) ? 0.5 : -1.2;
+    const soundScore = clamp((Number(scores.sound) || 7) + cylMatchBonus, 1, 10);
+
+    // 5. 妥善率、高里程與召回/ECU風險
+    const hmScore = riskToScore(bike.risks && bike.risks.highMileageLevel);
+    const ecuScore = riskToScore(bike.risks && bike.risks.recallEcuLevel);
+    const reliabilityScore = clamp(hmScore * 0.52 + ecuScore * 0.48, 1, 10);
+
+    // 6. 油耗與維修保養成本
+    const avgKmL = Number(bike.fuelEconomy && bike.fuelEconomy.avgKmL) || 17;
+    const fuelScore = clamp(((avgKmL - 12) / 10) * 10, 3, 10);
+    const maintScore = clamp(Number(scores.maintenance) || 7, 1, 10);
+    const economyScore = clamp(fuelScore * 0.45 + maintScore * 0.55, 1, 10);
+
+    const w = (userProfile && userProfile.weights) || {
+      commute: 24,
+      valueBudget: 24,
+      powerThrill: 18,
+      sound: 12,
+      reliability: 14,
+      economy: 8
+    };
+    const totalWeight =
+      (Number(w.commute) || 0) +
+      (Number(w.valueBudget) || 0) +
+      (Number(w.powerThrill) || 0) +
+      (Number(w.sound) || 0) +
+      (Number(w.reliability) || 0) +
+      (Number(w.economy) || 0);
+
+    const safeWeight = totalWeight > 0 ? totalWeight : 1;
+    const weightedTen =
+      (commuteScore * (Number(w.commute) || 0) +
+        valueBudgetScore * (Number(w.valueBudget) || 0) +
+        powerThrillScore * (Number(w.powerThrill) || 0) +
+        soundScore * (Number(w.sound) || 0) +
+        reliabilityScore * (Number(w.reliability) || 0) +
+        economyScore * (Number(w.economy) || 0)) /
+      safeWeight;
+
+    const totalScore = Number((weightedTen * 10).toFixed(1));
+
+    // 生成一句白話推薦理由
+    const reasons = [];
+    if (loan.budgetStatus === 'within' || loan.budgetStatus === 'below' || loan.budgetStatus === 'cash') {
+      reasons.push(`月付約 $${loan.monthlyPayment.toLocaleString('zh-TW')} 符合預算目標`);
+    } else {
+      reasons.push(`目前月付超出目標 $${(loan.monthlyPayment - loanConfig.targetMonthlyMax).toLocaleString('zh-TW')}，加頭期約 $${loan.extraDownNeeded.toLocaleString('zh-TW')} 可達標`);
+    }
+    if (commuteMetrics.commuteDaysPerTank >= 3.0) {
+      reasons.push(`單桶油可通勤約 ${commuteMetrics.commuteDaysPerTank} 天`);
+    } else {
+      reasons.push(`14L 級距油箱約每 ${commuteMetrics.commuteDaysPerTank} 天需加油`);
+    }
+    if (bike.risks && bike.risks.recallEcuLevel !== 'low') {
+      reasons.push('購車前務必查核 VIN 召回／ECU 紀錄');
+    }
+
+    return {
+      totalScore,
+      loan,
+      commuteMetrics,
+      breakdown: {
+        commute: Number(commuteScore.toFixed(1)),
+        valueBudget: Number(valueBudgetScore.toFixed(1)),
+        powerThrill: Number(powerThrillScore.toFixed(1)),
+        sound: Number(soundScore.toFixed(1)),
+        reliability: Number(reliabilityScore.toFixed(1)),
+        economy: Number(economyScore.toFixed(1))
+      },
+      summaryReason: reasons.join('；') + '。'
+    };
+  }
+
+  function clamp(val, min, max) {
+    return Math.min(max, Math.max(min, val));
+  }
+
+  const api = {
+    getBikePrice,
+    calculateLoan,
+    solveMaxPrincipal,
+    calculateCommuteMetrics,
+    scoreBike
+  };
+
+  root.MotoCalc = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+
+/**
+ * 紅牌街車選購與貸款決策台 — 互動控制器 (app.js)
+ */
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'moto_picker_tw_state_v1';
+  const DATA = window.MOTO_DATA;
+  const CALC = window.MotoCalc;
+
+  if (!DATA || !CALC) {
+    console.error('缺少必要模組 data.js 或 calc.js');
+    return;
+  }
+
+  const WEIGHT_LABELS = [
+    { key: 'commute', label: '日常通勤適合度' },
+    { key: 'valueBudget', label: 'CP 值與月付負擔' },
+    { key: 'powerThrill', label: '動力與熱血度' },
+    { key: 'sound', label: '三／四缸聲浪' },
+    { key: 'reliability', label: '高里程與召回風險' },
+    { key: 'economy', label: '油耗與維養成本' }
+  ];
+
+  const RISK_LABELS = {
+    low: { text: '低風險', tone: 'tone-verified' },
+    medium: { text: '中風險', tone: 'tone-estimate' },
+    high: { text: '高風險', tone: 'tone-danger' }
+  };
+
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function createDefaultState() {
+    const bikes = deepClone(DATA.DEFAULT_BIKES);
+    return {
+      schemaVersion: DATA.SCHEMA_VERSION,
+      bikes,
+      userProfile: deepClone(DATA.DEFAULT_USER_PROFILE),
+      loanConfig: deepClone(DATA.DEFAULT_LOAN_CONFIG),
+      scenarios: deepClone(DATA.DEFAULT_SCENARIOS),
+      activeScenarioId: DATA.DEFAULT_SCENARIOS[0] ? DATA.DEFAULT_SCENARIOS[0].id : null,
+      focusBikeId: bikes[1] ? bikes[1].id : (bikes[0] ? bikes[0].id : null),
+      compareIds: bikes.map((b) => b.id),
+      filters: {
+        search: '',
+        cylinder: 'all',
+        usedOnly: false,
+        budgetFitOnly: false,
+        riskFilter: 'all',
+        sortBy: 'score_desc'
+      },
+      activeView: 'ranking',
+      highlightBest: true
+    };
+  }
+
+  function loadState() {
+    const fallback = createDefaultState();
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.bikes) || parsed.bikes.length === 0) return fallback;
+
+      const merged = {
+        ...fallback,
+        ...parsed,
+        userProfile: {
+          ...fallback.userProfile,
+          ...(parsed.userProfile || {}),
+          weights: {
+            ...fallback.userProfile.weights,
+            ...((parsed.userProfile && parsed.userProfile.weights) || {})
+          }
+        },
+        loanConfig: {
+          ...fallback.loanConfig,
+          ...(parsed.loanConfig || {})
+        },
+        filters: {
+          ...fallback.filters,
+          ...(parsed.filters || {})
+        }
+      };
+
+      // 確保焦點車款與比較清單有效
+      const bikeIds = new Set(merged.bikes.map((b) => b.id));
+      if (!bikeIds.has(merged.focusBikeId)) {
+        merged.focusBikeId = merged.bikes[0].id;
+      }
+      merged.compareIds = (merged.compareIds || []).filter((id) => bikeIds.has(id));
+      if (merged.compareIds.length === 0) {
+        merged.compareIds = merged.bikes.map((b) => b.id);
+      }
+      return merged;
+    } catch (err) {
+      console.warn('讀取本機設定失敗，使用預設資料：', err);
+      return fallback;
+    }
+  }
+
+  let state = loadState();
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      console.warn('無法儲存至 localStorage：', err);
+    }
+  }
+
+  // ---------- 格式化與安全跳脫 ----------
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function fmtMoney(n) {
+    return 'NT$ ' + Math.round(Number(n) || 0).toLocaleString('zh-TW');
+  }
+
+  function fmtWan(n) {
+    const val = Number(n) || 0;
+    return (val / 10000).toFixed(val % 10000 === 0 ? 0 : 1) + ' 萬';
+  }
+
+  function statusTagHtml(statusKey, customText) {
+    const meta = DATA.VERIFICATION_META[statusKey] || DATA.VERIFICATION_META.pending;
+    const toneClass = 'tone-' + meta.tone;
+    return `<span class="status-tag ${toneClass}" title="${esc(meta.description)}">${esc(customText || meta.shortLabel)}</span>`;
+  }
+
+  function riskTagHtml(level) {
+    const meta = RISK_LABELS[level] || RISK_LABELS.medium;
+    return `<span class="status-tag ${meta.tone}">${esc(meta.text)}</span>`;
+  }
+
+  function showToast(message, isError = false) {
+    const region = document.getElementById('toastRegion');
+    if (!region) return;
+    const el = document.createElement('div');
+    el.className = 'toast' + (isError ? ' is-error' : '');
+    el.textContent = message;
+    region.appendChild(el);
+    setTimeout(() => {
+      el.remove();
+    }, 3200);
+  }
+
+  // ---------- 資料計算與篩選 ----------
+
+  function getEnrichedBikes() {
+    return state.bikes.map((bike) => {
+      const evaluation = CALC.scoreBike(bike, state.loanConfig, state.userProfile);
+      return {
+        bike,
+        eval: evaluation
+      };
+    });
+  }
+
+  function getFilteredAndSorted() {
+    const f = state.filters;
+    const keyword = (f.search || '').trim().toLowerCase();
+
+    let list = getEnrichedBikes().filter(({ bike, eval: ev }) => {
+      if (f.usedOnly && bike.condition !== 'used') return false;
+      if (f.budgetFitOnly && ev.loan.budgetStatus === 'over') return false;
+
+      if (f.cylinder === '3' && Number(bike.cylinders) !== 3) return false;
+      if (f.cylinder === '4' && Number(bike.cylinders) !== 4) return false;
+      if (f.cylinder === 'other' && (Number(bike.cylinders) === 3 || Number(bike.cylinders) === 4)) return false;
+
+      const hm = (bike.risks && bike.risks.highMileageLevel) || 'medium';
+      const ecu = (bike.risks && bike.risks.recallEcuLevel) || 'medium';
+      if (f.riskFilter === 'low_only' && (hm !== 'low' || ecu !== 'low')) return false;
+      if (f.riskFilter === 'no_high' && (hm === 'high' || ecu === 'high')) return false;
+
+      if (keyword) {
+        const haystack = [
+          bike.brand,
+          bike.model,
+          bike.generation,
+          bike.bodyStyle,
+          bike.cylinderLabel,
+          bike.commuteNote,
+          bike.soundNote,
+          bike.maintenanceNote,
+          bike.risks && bike.risks.highMileageNote,
+          bike.risks && bike.risks.recallEcuNote,
+          ...(bike.pros || []),
+          ...(bike.cons || [])
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(keyword)) return false;
+      }
+
+      return true;
+    });
+
+    list.sort((a, b) => {
+      switch (f.sortBy) {
+        case 'monthly_asc':
+          return a.eval.loan.monthlyPayment - b.eval.loan.monthlyPayment;
+        case 'price_asc':
+          return (a.bike.priceRange.mid || 0) - (b.bike.priceRange.mid || 0);
+        case 'commute_desc':
+          return b.eval.breakdown.commute - a.eval.breakdown.commute;
+        case 'power_desc':
+          return b.eval.breakdown.powerThrill - a.eval.breakdown.powerThrill;
+        case 'fuel_desc':
+          return (b.bike.fuelEconomy.avgKmL || 0) - (a.bike.fuelEconomy.avgKmL || 0);
+        case 'score_desc':
+        default:
+          return b.eval.totalScore - a.eval.totalScore;
+      }
+    });
+
+    return list;
+  }
+
+  // ---------- 各區塊渲染 ----------
+
+  function renderProfileStrip() {
+    const p = state.userProfile;
+    const l = state.loanConfig;
+    const cylNames = (p.preferredCylinders || [])
+      .map((c) => ({ 1: '單缸', 2: '雙缸', 3: '三缸', 4: '四缸' }[c] || `${c}缸`))
+      .join('／') || '不限缸數';
+
+    const html = `
+      <span>目前偏好條件：</span>
+      <span class="profile-pill">用途 <strong>${esc(p.purpose)}</strong></span>
+      <span class="profile-pill num">單趟 <strong>${esc(p.oneWayKmMin)}–${esc(p.oneWayKmMax)} km</strong>（月約 ${Math.round(((p.oneWayKmMin + p.oneWayKmMax) / 2) * 2 * p.commuteDaysPerMonth).toLocaleString('zh-TW')} km）</span>
+      <span class="profile-pill">偏好 <strong>${esc(p.preferredBodyStyle)} · ${esc(cylNames)} · ${p.preferUsed ? '優先二手高 CP' : '新舊皆可'}</strong></span>
+      <span class="profile-pill is-budget num">目標車貸 <strong>${fmtMoney(l.targetMonthlyMin)} – ${fmtMoney(l.targetMonthlyMax)}／月</strong></span>
+    `;
+    document.getElementById('profileStripContent').innerHTML = html;
+  }
+
+  function setValueIfUnfocused(el, val) {
+    if (el && document.activeElement !== el) {
+      el.value = String(val);
+    }
+  }
+
+  function renderLoanControls() {
+    const selectFocus = document.getElementById('selectFocusBike');
+    selectFocus.innerHTML = state.bikes
+      .map(
+        (b) =>
+          `<option value="${esc(b.id)}" ${b.id === state.focusBikeId ? 'selected' : ''}>${esc(b.brand)} ${esc(b.model)}</option>`
+      )
+      .join('');
+
+    const focusBike = state.bikes.find((b) => b.id === state.focusBikeId) || state.bikes[0];
+    const l = state.loanConfig;
+
+    document.getElementById('selectPriceMode').value = l.priceMode;
+    const priceInput = document.getElementById('inputCustomPrice');
+    const resolvedPrice = CALC.getBikePrice(focusBike, l);
+    setValueIfUnfocused(priceInput, l.priceMode === 'custom' ? l.customPrice : resolvedPrice);
+    priceInput.disabled = l.priceMode !== 'custom';
+
+    const modeHintMap = {
+      low: `依各車款二手低標自動帶入（目前焦點：${fmtMoney(resolvedPrice)}）`,
+      mid: `依各車款二手行情中位數自動帶入（目前焦點：${fmtMoney(resolvedPrice)}）`,
+      high: `依各車款二手高標自動帶入（目前焦點：${fmtMoney(resolvedPrice)}）`,
+      custom: '全車款統一以此自訂車價試算，方便模擬同一張報價單'
+    };
+    document.getElementById('priceModeHint').textContent = modeHintMap[l.priceMode] || '';
+
+    setValueIfUnfocused(document.getElementById('inputDownPayment'), l.downPayment);
+    const rangeDown = document.getElementById('rangeDownPayment');
+    rangeDown.max = String(Math.max(300000, resolvedPrice));
+    setValueIfUnfocused(rangeDown, Math.min(Number(rangeDown.max), l.downPayment));
+
+    setValueIfUnfocused(document.getElementById('inputAnnualRate'), l.annualRate);
+    setValueIfUnfocused(document.getElementById('rangeAnnualRate'), Math.min(15, l.annualRate));
+    document.getElementById('selectTermMonths').value = String(l.termMonths);
+    setValueIfUnfocused(document.getElementById('inputTargetMin'), l.targetMonthlyMin);
+    setValueIfUnfocused(document.getElementById('inputTargetMax'), l.targetMonthlyMax);
+
+    renderLoanReadout(focusBike);
+    renderScenarioChips();
+  }
+
+  function renderLoanReadout(focusBike) {
+    if (!focusBike) return;
+    const price = CALC.getBikePrice(focusBike, state.loanConfig);
+    const loan = CALC.calculateLoan({
+      price,
+      downPayment: state.loanConfig.downPayment,
+      annualRate: state.loanConfig.annualRate,
+      termMonths: state.loanConfig.termMonths,
+      targetMin: state.loanConfig.targetMonthlyMin,
+      targetMax: state.loanConfig.targetMonthlyMax
+    });
+
+    const totalDenom = Math.max(1, loan.totalCostWithDown);
+    const downPct = (loan.downPayment / totalDenom) * 100;
+    const principalPct = (loan.principal / totalDenom) * 100;
+    const interestPct = (loan.totalInterest / totalDenom) * 100;
+
+    let badgeHtml = '';
+    if (loan.budgetStatus === 'cash') {
+      badgeHtml = '<span class="status-tag tone-verified">全額現金／無須貸款</span>';
+    } else if (loan.budgetStatus === 'within') {
+      badgeHtml = '<span class="status-tag tone-verified">精準落在目標月付區間</span>';
+    } else if (loan.budgetStatus === 'below') {
+      badgeHtml = '<span class="status-tag tone-verified">低於目標下限・負擔極輕鬆</span>';
+    } else {
+      const over = loan.monthlyPayment - state.loanConfig.targetMonthlyMax;
+      badgeHtml = `<span class="status-tag tone-danger">超出月付上限 +${fmtMoney(over)}</span>`;
+    }
+
+    let advisorHtml = '';
+    if (loan.budgetStatus === 'over') {
+      const termSuggestion = loan.minTermForTargetMax
+        ? `，或將期數延長至 <strong>${loan.minTermForTargetMax} 期</strong>`
+        : '';
+      advisorHtml = `
+        <span>若想將 <strong>${esc(focusBike.model)}</strong> 壓進每月 ${fmtMoney(state.loanConfig.targetMonthlyMax)} 內：建議頭期提高至 <strong>${fmtMoney(loan.minDownForTargetMax)}</strong>（多準備 ${fmtMoney(loan.extraDownNeeded)}）${termSuggestion}。</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnApplyMinDown" data-down="${loan.minDownForTargetMax}">一鍵套用達標頭期</button>
+      `;
+    } else {
+      advisorHtml = `
+        <span>目前設定下，<strong>${esc(focusBike.model)}</strong> 每月車貸符合目標；提醒另外預留約 1.5–3 萬元給二手過戶、強制／任意險、輪胎與首波保養。</span>
+      `;
+    }
+
+    const isOver = loan.budgetStatus === 'over';
+    const readoutEl = document.getElementById('loanReadout');
+    readoutEl.innerHTML = `
+      <div class="loan-readout-top">
+        <div>
+          <span class="readout-cell-label">${esc(focusBike.brand)} ${esc(focusBike.model)} 試算月付</span>
+          <div class="readout-primary-val num ${isOver ? 'is-over' : 'is-ok'}">${fmtMoney(loan.monthlyPayment)}</div>
+          <div style="margin-top:4px">${badgeHtml}</div>
+        </div>
+        <div>
+          <span class="readout-cell-label">貸款本金</span>
+          <div class="readout-val num">${fmtMoney(loan.principal)}</div>
+          <span class="field-hint num">車價 ${fmtMoney(loan.price)}</span>
+        </div>
+        <div>
+          <span class="readout-cell-label">總利息成本</span>
+          <div class="readout-val num">${fmtMoney(loan.totalInterest)}</div>
+          <span class="field-hint num">佔本金 ${loan.interestRatioPct}%</span>
+        </div>
+        <div>
+          <span class="readout-cell-label">含頭期總支出</span>
+          <div class="readout-val num">${fmtMoney(loan.totalCostWithDown)}</div>
+          <span class="field-hint num">${loan.termMonths} 期 · 年利率 ${loan.annualRate}%</span>
+        </div>
+      </div>
+
+      <div class="ratio-bar-wrap">
+        <div class="ratio-bar-track" aria-label="總支出結構比例">
+          <div class="ratio-seg-down" style="width:${downPct.toFixed(1)}%"></div>
+          <div class="ratio-seg-principal" style="width:${principalPct.toFixed(1)}%"></div>
+          <div class="ratio-seg-interest" style="width:${interestPct.toFixed(1)}%"></div>
+        </div>
+        <div class="ratio-legend num">
+          <span class="dot-label"><span class="dot dot-down"></span>頭期 ${fmtMoney(loan.downPayment)} (${downPct.toFixed(0)}%)</span>
+          <span class="dot-label"><span class="dot dot-principal"></span>貸款本金 ${fmtMoney(loan.principal)} (${principalPct.toFixed(0)}%)</span>
+          <span class="dot-label"><span class="dot dot-interest"></span>總利息 ${fmtMoney(loan.totalInterest)} (${interestPct.toFixed(0)}%)</span>
+        </div>
+      </div>
+
+      <div class="loan-advisor-line">${advisorHtml}</div>
+    `;
+
+    const applyBtn = document.getElementById('btnApplyMinDown');
+    if (applyBtn) {
+      applyBtn.addEventListener('click', () => {
+        const targetDown = Number(applyBtn.dataset.down) || 0;
+        // 取整到 1,000 元方便實務規劃
+        state.loanConfig.downPayment = Math.ceil(targetDown / 1000) * 1000;
+        state.activeScenarioId = null;
+        saveState();
+        renderAll();
+        showToast(`已將頭期款調整為 ${fmtMoney(state.loanConfig.downPayment)}`);
+      });
+    }
+  }
+
+  function renderScenarioChips() {
+    const container = document.getElementById('scenarioChips');
+    document.getElementById('countScenarios').textContent = String(state.scenarios.length);
+
+    if (state.scenarios.length === 0) {
+      container.innerHTML = '<span class="field-hint">尚未儲存預算情境，輸入名稱後點「儲存目前情境」即可保留多組方案。</span>';
+      return;
+    }
+
+    container.innerHTML = state.scenarios
+      .map((s) => {
+        const isActive = s.id === state.activeScenarioId;
+        const c = s.config;
+        const meta = `頭期 ${fmtWan(c.downPayment)} · ${c.annualRate}% · ${c.termMonths}期`;
+        return `
+          <div class="scenario-chip ${isActive ? 'active' : ''}" role="listitem" title="${esc(s.note || meta)}">
+            <button type="button" class="scenario-chip-apply" data-scenario-id="${esc(s.id)}">
+              <div>${esc(s.name)}</div>
+              <div class="scenario-chip-meta num">${esc(meta)}</div>
+            </button>
+            <button type="button" class="scenario-chip-del" data-delete-scenario="${esc(s.id)}" aria-label="刪除情境 ${esc(s.name)}" title="刪除此情境">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function renderFiltersAndWeights() {
+    const f = state.filters;
+    setValueIfUnfocused(document.getElementById('inputSearch'), f.search);
+    document.getElementById('selectSortBy').value = f.sortBy;
+    document.getElementById('selectRiskFilter').value = f.riskFilter;
+    document.getElementById('chkUsedOnly').checked = f.usedOnly;
+    document.getElementById('chkBudgetFitOnly').checked = f.budgetFitOnly;
+
+    document.querySelectorAll('#cylinderFilters .toggle-pill').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.cyl === f.cylinder);
+    });
+
+    const container = document.getElementById('weightsSliders');
+    const w = state.userProfile.weights;
+    const totalW = Object.values(w).reduce((acc, v) => acc + (Number(v) || 0), 0) || 1;
+    if (!container.querySelector('input')) {
+      const weightsHtml = WEIGHT_LABELS.map(({ key, label }) => {
+        const val = Number(w[key]) || 0;
+        const pct = Math.round((val / totalW) * 100);
+        return `
+          <div class="weight-item">
+            <div class="weight-item-top">
+              <label for="w_${key}">${esc(label)}</label>
+              <strong>${pct}%</strong>
+            </div>
+            <input type="range" id="w_${key}" data-weight-key="${key}" min="0" max="40" step="2" value="${val}">
+          </div>
+        `;
+      }).join('');
+      container.innerHTML = weightsHtml;
+    } else {
+      container.querySelectorAll('.weight-item').forEach((item) => {
+        const input = item.querySelector('input');
+        const labelVal = item.querySelector('strong');
+        const v = Number(w[input.dataset.weightKey]) || 0;
+        setValueIfUnfocused(input, v);
+        labelVal.textContent = Math.round((v / totalW) * 100) + '%';
+      });
+    }
+  }
+
+  function renderRankingView(enrichedFiltered) {
+    const listEl = document.getElementById('rankingList');
+    document.getElementById('countVisibleBikes').textContent = String(enrichedFiltered.length);
+
+    if (enrichedFiltered.length === 0) {
+      listEl.innerHTML = `
+        <div class="empty-state">
+          <h3>目前篩選條件下沒有符合的車款</h3>
+          <p>可能是「僅看月付未超過上限」或風險篩選較嚴格。試著提高頭期款、調整期數，或重設篩選條件。</p>
+          <button type="button" class="btn btn-primary" id="btnEmptyReset">重設所有篩選</button>
+        </div>
+      `;
+      const btn = document.getElementById('btnEmptyReset');
+      if (btn) btn.addEventListener('click', resetFilters);
+      return;
+    }
+
+    listEl.innerHTML = enrichedFiltered
+      .map(({ bike, eval: ev }, idx) => {
+        const isTop1 = idx === 0;
+        const isFocused = bike.id === state.focusBikeId;
+        const isCompared = state.compareIds.includes(bike.id);
+        const loan = ev.loan;
+        const cm = ev.commuteMetrics;
+        const isOver = loan.budgetStatus === 'over';
+
+        const breakdownItems = [
+          { label: '通勤適合度', val: ev.breakdown.commute },
+          { label: 'CP與月付', val: ev.breakdown.valueBudget },
+          { label: '動力熱血', val: ev.breakdown.powerThrill },
+          { label: '聲浪魅力', val: ev.breakdown.sound },
+          { label: '妥善與風險', val: ev.breakdown.reliability },
+          { label: '油耗與維養', val: ev.breakdown.economy }
+        ];
+
+        const budgetPill =
+          loan.budgetStatus === 'over'
+            ? `<span class="status-tag tone-danger">超預算 +${fmtMoney(loan.monthlyPayment - state.loanConfig.targetMonthlyMax)}</span>`
+            : loan.budgetStatus === 'cash'
+              ? '<span class="status-tag tone-verified">全額付清</span>'
+              : '<span class="status-tag tone-verified">月付達標</span>';
+
+        const priceRangeText = `${fmtWan(bike.priceRange.low)}–${fmtWan(bike.priceRange.high)}`;
+
+        return `
+          <article class="bike-row ${isFocused ? 'is-focused' : ''}">
+            <div class="bike-row-top">
+              <div class="rank-badge ${isTop1 ? 'is-top1' : ''}" title="依目前權重計算之推薦總分">
+                <span class="rank-pos">#${idx + 1}</span>
+                <span class="rank-score">${ev.totalScore.toFixed(1)}</span>
+              </div>
+
+              <div class="bike-identity">
+                <h3>
+                  <span>${esc(bike.brand)} ${esc(bike.model)}</span>
+                  <span class="bike-gen">${esc(bike.generation)}</span>
+                  ${statusTagHtml(bike.specsStatus, bike.condition === 'used' ? '二手優先' : '新車')}
+                </h3>
+                <div class="bike-specs-line num">
+                  <span>${esc(bike.displacementCc)} cc · ${esc(bike.cylinderLabel)}</span>
+                  <span>車重 ${esc(bike.wetWeightKg || '—')} kg</span>
+                  <span>座高 ${esc(bike.seatHeightMm || '—')} mm</span>
+                  <span>油箱 ${esc(bike.tankLiters || '—')} L（約 ${cm.commuteDaysPerTank} 天加油）</span>
+                  <span>估計油耗 ${esc(bike.fuelEconomy.avgKmL)} km/L</span>
+                </div>
+                <p class="bike-reason">${esc(ev.summaryReason)}</p>
+              </div>
+
+              <div class="bike-finance-box">
+                <div class="finance-main-line">
+                  <span class="finance-monthly ${isOver ? 'is-over' : 'is-ok'}">${fmtMoney(loan.monthlyPayment)}<small style="font-size:0.72rem;font-weight:500">/月</small></span>
+                  ${budgetPill}
+                </div>
+                <div class="finance-sub-line num">
+                  <span>行情參考 ${esc(priceRangeText)} ${statusTagHtml(bike.priceRange.status)}</span>
+                  <span>總利息 ${fmtMoney(loan.totalInterest)}</span>
+                </div>
+                <div class="finance-sub-line num">
+                  <span>月估油錢約 ${fmtMoney(cm.monthlyFuelCost)}</span>
+                  <span>${isOver ? `達標需頭期 ${fmtMoney(loan.minDownForTargetMax)}` : `試算價 ${fmtMoney(loan.price)}`}</span>
+                </div>
+              </div>
+
+              <div class="bike-row-actions">
+                <button type="button" class="btn ${isFocused ? 'btn-primary' : 'btn-secondary'} btn-sm" data-focus-bike="${esc(bike.id)}">
+                  ${isFocused ? '試算中' : '代入貸款試算'}
+                </button>
+                <button type="button" class="btn btn-subtle btn-sm" data-edit-bike="${esc(bike.id)}">編輯資料</button>
+                <label class="check-item" style="font-size:0.78rem;padding:2px 2px">
+                  <input type="checkbox" data-toggle-compare="${esc(bike.id)}" ${isCompared ? 'checked' : ''}>
+                  <span>納入比較表</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="bike-row-details">
+              <div class="detail-col">
+                <h4>
+                  <span>六維評估拆解</span>
+                  <span class="field-hint">滿分 10</span>
+                </h4>
+                <div class="score-bars">
+                  ${breakdownItems
+                    .map(
+                      (item) => `
+                    <div class="score-bar-row">
+                      <span>${esc(item.label)}</span>
+                      <div class="score-track"><div class="score-fill" style="width:${Math.min(100, item.val * 10)}%"></div></div>
+                      <span class="score-val">${item.val.toFixed(1)}</span>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>
+
+              <div class="detail-col">
+                <h4>優缺點重點</h4>
+                <div class="pros-cons-grid">
+                  <ul class="bullet-list">
+                    ${(bike.pros || []).map((p) => `<li><strong>優：</strong>${esc(p)}</li>`).join('')}
+                  </ul>
+                  <ul class="bullet-list is-cons">
+                    ${(bike.cons || []).map((c) => `<li><strong>缺：</strong>${esc(c)}</li>`).join('')}
+                  </ul>
+                </div>
+              </div>
+
+              <div class="detail-col">
+                <h4>高里程與召回／ECU 風險</h4>
+                <div class="risk-note-block">
+                  <div>
+                    <div class="risk-item-head">
+                      <span>高里程風險</span>
+                      ${riskTagHtml(bike.risks.highMileageLevel)}
+                      ${statusTagHtml(bike.risks.highMileageStatus)}
+                    </div>
+                    <p>${esc(bike.risks.highMileageNote)}</p>
+                  </div>
+                  <div>
+                    <div class="risk-item-head">
+                      <span>召回／ECU 風險</span>
+                      ${riskTagHtml(bike.risks.recallEcuLevel)}
+                      ${statusTagHtml(bike.risks.recallEcuStatus)}
+                    </div>
+                    <p>${esc(bike.risks.recallEcuNote)}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  }
+
+  function renderCompareView() {
+    const table = document.getElementById('compareTable');
+    const selected = getEnrichedBikes().filter(({ bike }) => state.compareIds.includes(bike.id));
+
+    document.getElementById('countCompareBikes').textContent = String(selected.length);
+    document.getElementById('compareSelectionInfo').textContent = `已勾選 ${selected.length} 台納入比較`;
+    document.getElementById('chkHighlightBest').checked = state.highlightBest;
+
+    if (selected.length === 0) {
+      table.innerHTML = '<tbody><tr><td style="padding:28px;text-align:center">尚未勾選比較車款，請點右上角「全選比較」或至推薦排序勾選車款。</td></tr></tbody>';
+      return;
+    }
+
+    const bestScore = Math.max(...selected.map((x) => x.eval.totalScore));
+    const bestMonthly = Math.min(...selected.map((x) => x.eval.loan.monthlyPayment));
+    const bestInterest = Math.min(...selected.map((x) => x.eval.loan.totalInterest));
+    const bestCommute = Math.max(...selected.map((x) => x.eval.breakdown.commute));
+    const bestPower = Math.max(...selected.map((x) => x.eval.breakdown.powerThrill));
+    const bestSound = Math.max(...selected.map((x) => x.eval.breakdown.sound));
+    const bestFuel = Math.max(...selected.map((x) => Number(x.bike.fuelEconomy.avgKmL) || 0));
+    const bestMaint = Math.max(...selected.map((x) => Number(x.bike.scores.maintenance) || 0));
+    const hl = (cond) => (state.highlightBest && cond ? 'cell-best' : '');
+
+    const colSpan = selected.length + 1;
+
+    const thead = `
+      <thead>
+        <tr>
+          <th>比較項目</th>
+          ${selected
+            .map(
+              ({ bike, eval: ev }) => `
+            <th>
+              <div class="compare-col-head">
+                <div>${esc(bike.brand)} ${esc(bike.model)}</div>
+                <span class="field-hint">${esc(bike.generation)} · 推薦分 <strong class="num">${ev.totalScore.toFixed(1)}</strong></span>
+                <div class="compare-col-actions">
+                  <button type="button" class="btn btn-subtle btn-sm" data-edit-bike="${esc(bike.id)}">編輯</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-focus-bike="${esc(bike.id)}">試算</button>
+                  <button type="button" class="btn btn-link" data-remove-compare="${esc(bike.id)}">移出</button>
+                </div>
+              </div>
+            </th>
+          `
+            )
+            .join('')}
+        </tr>
+      </thead>
+    `;
+
+    const rows = [
+      `<tr class="section-divider-row"><th colspan="${colSpan}">財務、二手行情與貸款試算（依目前試算參數）</th></tr>`,
+      `<tr>
+        <th>個人化推薦總分</th>
+        ${selected
+          .map(
+            (x) => `<td class="${hl(x.eval.totalScore === bestScore)} num"><span class="cell-main">${x.eval.totalScore.toFixed(1)} / 100</span><span class="cell-sub">${esc(x.eval.summaryReason)}</span></td>`
+          )
+          .join('')}
+      </tr>`,
+      `<tr>
+        <th>二手行情參考區間</th>
+        ${selected
+          .map(
+            ({ bike }) => `
+          <td class="num">
+            <span class="cell-main">${fmtWan(bike.priceRange.low)} ～ ${fmtWan(bike.priceRange.high)}（中位 ${fmtWan(bike.priceRange.mid)}）</span>
+            <div class="cell-tags">${statusTagHtml(bike.priceRange.status)}</div>
+            <span class="cell-sub">${esc(bike.priceRange.note)}</span>
+          </td>`
+          )
+          .join('')}
+      </tr>`,
+      `<tr>
+        <th>試算每月車貸</th>
+        ${selected
+          .map(({ eval: ev }) => {
+            const isOver = ev.loan.budgetStatus === 'over';
+            return `
+            <td class="${hl(ev.loan.monthlyPayment === bestMonthly)} num">
+              <span class="cell-main" style="color:${isOver ? 'var(--accent-redline)' : 'var(--tone-ok)'}">${fmtMoney(ev.loan.monthlyPayment)}／月</span>
+              <span class="cell-sub">試算車價 ${fmtMoney(ev.loan.price)} · 頭期 ${fmtMoney(ev.loan.downPayment)} · ${ev.loan.termMonths} 期 (${ev.loan.annualRate}%)</span>
+              <span class="cell-sub">${isOver ? `壓至 ${fmtMoney(state.loanConfig.targetMonthlyMax)} 需頭期 ${fmtMoney(ev.loan.minDownForTargetMax)}` : '符合每月目標預算'}</span>
+            </td>`;
+          })
+          .join('')}
+      </tr>`,
+      `<tr>
+        <th>貸款總利息與總支出</th>
+        ${selected
+          .map(
+            ({ eval: ev }) => `
+          <td class="${hl(ev.loan.totalInterest === bestInterest)} num">
+            <span class="cell-main">利息 ${fmtMoney(ev.loan.totalInterest)}（佔本金 ${ev.loan.interestRatioPct}%）</span>
+            <span class="cell-sub">貸款本金 ${fmtMoney(ev.loan.principal)} · 含頭期總付 ${fmtMoney(ev.loan.totalCostWithDown)}</span>
+          </td>`
+          )
+          .join('')}
+      </tr>`,
+
+      `<tr class="section-divider-row"><th colspan="${colSpan}">通勤適合度、動力、聲浪與油耗</th></tr>`,
+      `<tr>
+        <th>日常通勤適合度<br><small style="font-weight:400">單趟 ${state.userProfile.oneWayKmMin}–${state.userProfile.oneWayKmMax} km</small></th>
+        ${selected
+          .map(
+            ({ bike, eval: ev }) => `
+          <td class="${hl(ev.breakdown.commute === bestCommute)}">
+            <span class="cell-main num">${ev.breakdown.commute.toFixed(1)} / 10 · 單桶油約通勤 ${ev.commuteMetrics.commuteDaysPerTank} 天</span>
+            <span class="cell-sub">座高 ${esc(bike.seatHeightMm || '—')} mm · 車重 ${esc(bike.wetWeightKg || '—')} kg · 油箱 ${esc(bike.tankLiters || '—')} L</span>
+            <span class="cell-sub">${esc(bike.commuteNote)}</span>
+          </td>`
+          )
+          .join('')}
+      </tr>`,
+      `<tr>
+        <th>動力與基本規格</th>
+        ${selected
+          .map(
+            ({ bike, eval: ev }) => `
+          <td class="${hl(ev.breakdown.powerThrill === bestPower)}">
+            <span class="cell-main num">${ev.breakdown.powerThrill.toFixed(1)} / 10 · ${esc(bike.displacementCc)} cc ${esc(bike.cylinderLabel)}</span>
+            <div class="cell-tags">${statusTagHtml(bike.specsStatus)}</div>
+            <span class="cell-sub">馬力：${esc(bike.horsepowerText || '待補')}</span>
+            <span class="cell-sub">扭力：${esc(bike.torqueText || '待補')}</span>
+          </td>`
+          )
+          .join('')}
+      </tr>`,
+      `<tr>
+        <th>聲浪表現</th>
+        ${selected
+          .map(
+            ({ bike, eval: ev }) => `
+          <td class="${hl(ev.breakdown.sound === bestSound)}">
+            <span class="cell-main num">${ev.breakdown.sound.toFixed(1)} / 10</span>
+            <span class="cell-sub">${esc(bike.soundNote)}</span>
+          </td>`
+          )
+          .join('')}
+      </tr>`,
+      `<tr>
+        <th>油耗與月估油費</th>
+        ${selected
+          .map(
+            ({ bike, eval: ev }) => `
+          <td class="${hl(Number(bike.fuelEconomy.avgKmL) === bestFuel)} num">
+            <span class="cell-main">平均約 ${esc(bike.fuelEconomy.avgKmL)} km/L（範圍 ${esc(bike.fuelEconomy.minKmL)}–${esc(bike.fuelEconomy.maxKmL)}）</span>
+            <div class="cell-tags">${statusTagHtml(bike.fuelEconomy.status)}</div>
+            <span class="cell-sub">通勤月油費參考：約 ${fmtMoney(ev.commuteMetrics.monthlyFuelCost)}</span>
+            <span class="cell-sub">${esc(bike.fuelEconomy.note)}</span>
+          </td>`
+          )
+          .join('')}
+      </tr>`,
+
+      `<tr class="section-divider-row"><th colspan="${colSpan}">維修成本、高里程與召回／ECU 風險</th></tr>`,
+      `<tr>
+        <th>維修與保養成本</th>
+        ${selected
+          .map(
+            ({ bike }) => `
+          <td class="${hl(Number(bike.scores.maintenance) === bestMaint)}">
+            <span class="cell-main num">親民度 ${Number(bike.scores.maintenance).toFixed(1)} / 10</span>
+            <div class="cell-tags">${statusTagHtml(bike.maintenanceStatus)}</div>
+            <span class="cell-sub">${esc(bike.maintenanceNote)}</span>
+          </td>`
+          )
+          .join('')}
+      </tr>`,
+      `<tr>
+        <th>高里程風險</th>
+        ${selected
+          .map(
+            ({ bike }) => `
+          <td>
+            <div class="cell-tags">${riskTagHtml(bike.risks.highMileageLevel)} ${statusTagHtml(bike.risks.highMileageStatus)}</div>
+            <span class="cell-sub">${esc(bike.risks.highMileageNote)}</span>
+          </td>`
+          )
+          .join('')}
+      </tr>`,
+      `<tr>
+        <th>召回或 ECU 風險</th>
+        ${selected
+          .map(
+            ({ bike }) => `
+          <td>
+            <div class="cell-tags">${riskTagHtml(bike.risks.recallEcuLevel)} ${statusTagHtml(bike.risks.recallEcuStatus)}</div>
+            <span class="cell-sub">${esc(bike.risks.recallEcuNote)}</span>
+          </td>`
+          )
+          .join('')}
+      </tr>`,
+
+      `<tr class="section-divider-row"><th colspan="${colSpan}">優缺點與資料更新紀錄</th></tr>`,
+      `<tr>
+        <th>主要優點</th>
+        ${selected
+          .map(
+            ({ bike }) => `<td><ul class="bullet-list">${(bike.pros || []).map((p) => `<li>${esc(p)}</li>`).join('')}</ul></td>`
+          )
+          .join('')}
+      </tr>`,
+      `<tr>
+        <th>主要缺點與留意點</th>
+        ${selected
+          .map(
+            ({ bike }) => `<td><ul class="bullet-list is-cons">${(bike.cons || []).map((c) => `<li>${esc(c)}</li>`).join('')}</ul></td>`
+          )
+          .join('')}
+      </tr>`,
+      `<tr>
+        <th>來源與更新日期</th>
+        ${selected
+          .map(
+            ({ bike }) => `<td><span class="cell-main num">${esc(bike.updatedAt || '未填寫')}</span><span class="cell-sub">${esc(bike.sourceNote || '無備註')}</span></td>`
+          )
+          .join('')}
+      </tr>`
+    ];
+
+    table.innerHTML = `${thead}<tbody>${rows.join('')}</tbody>`;
+  }
+
+  function renderScenarioMatrix() {
+    const table = document.getElementById('scenarioMatrixTable');
+    if (state.scenarios.length === 0) {
+      table.innerHTML = '<tbody><tr><td style="padding:28px;text-align:center">請先於上方貸款試算區儲存至少一組預算情境，即可在此交叉比較所有車款的月付與總利息。</td></tr></tbody>';
+      return;
+    }
+
+    const thead = `
+      <thead>
+        <tr>
+          <th>車款（基準行情中位數）</th>
+          ${state.scenarios
+            .map(
+              (s) => `
+            <th>
+              <div>${esc(s.name)}</div>
+              <span class="field-hint num">頭期 ${fmtWan(s.config.downPayment)} · ${s.config.annualRate}% · ${s.config.termMonths}期 · 目標 ≤ ${fmtMoney(s.config.targetMonthlyMax)}</span>
+              <div style="margin-top:6px">
+                <button type="button" class="btn btn-secondary btn-sm" data-scenario-id="${esc(s.id)}">套用此情境</button>
+              </div>
+            </th>
+          `
+            )
+            .join('')}
+        </tr>
+      </thead>
+    `;
+
+    const tbodyRows = state.bikes
+      .map((bike) => {
+        const cells = state.scenarios
+          .map((s) => {
+            const price = CALC.getBikePrice(bike, s.config);
+            const loan = CALC.calculateLoan({
+              price,
+              downPayment: s.config.downPayment,
+              annualRate: s.config.annualRate,
+              termMonths: s.config.termMonths,
+              targetMin: s.config.targetMonthlyMin,
+              targetMax: s.config.targetMonthlyMax
+            });
+            const isOver = loan.budgetStatus === 'over';
+            return `
+              <td class="${!isOver ? 'cell-best' : ''} num">
+                <span class="cell-main" style="color:${isOver ? 'var(--accent-redline)' : 'var(--tone-ok)'}">${fmtMoney(loan.monthlyPayment)}／月</span>
+                <span class="cell-sub">車價 ${fmtWan(loan.price)} · 總利息 ${fmtMoney(loan.totalInterest)}</span>
+                <div class="cell-tags">
+                  ${
+                    isOver
+                      ? `<span class="status-tag tone-danger">超支 +${fmtMoney(loan.monthlyPayment - s.config.targetMonthlyMax)}</span>`
+                      : '<span class="status-tag tone-verified">符合預算</span>'
+                  }
+                </div>
+              </td>
+            `;
+          })
+          .join('');
+
+        return `
+          <tr>
+            <th>
+              <div>${esc(bike.brand)} ${esc(bike.model)}</div>
+              <span class="field-hint num">${fmtWan(bike.priceRange.low)}–${fmtWan(bike.priceRange.high)}</span>
+            </th>
+            ${cells}
+          </tr>
+        `;
+      })
+      .join('');
+
+    table.innerHTML = `${thead}<tbody>${tbodyRows}</tbody>`;
+  }
+
+  function renderViewTabs() {
+    document.querySelectorAll('.view-tab').forEach((tab) => {
+      const active = tab.dataset.view === state.activeView;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', String(active));
+    });
+
+    document.getElementById('viewRanking').hidden = state.activeView !== 'ranking';
+    document.getElementById('viewCompare').hidden = state.activeView !== 'compare';
+    document.getElementById('viewScenarios').hidden = state.activeView !== 'scenarios';
+  }
+
+  function renderAll() {
+    renderProfileStrip();
+    renderLoanControls();
+    renderFiltersAndWeights();
+    const filtered = getFilteredAndSorted();
+    renderRankingView(filtered);
+    renderCompareView();
+    renderScenarioMatrix();
+    renderViewTabs();
+  }
+
+  // ---------- 抽屜控制：新增／編輯車款 ----------
+
+  function openBikeDrawer(bikeId = null) {
+    const drawer = document.getElementById('bikeDrawer');
+    const backdrop = document.getElementById('bikeDrawerBackdrop');
+    const deleteBtn = document.getElementById('btnDeleteBike');
+    const titleEl = document.getElementById('bikeDrawerTitle');
+    const today = new Date().toISOString().slice(0, 10);
+
+    const existing = bikeId ? state.bikes.find((b) => b.id === bikeId) : null;
+
+    if (existing) {
+      titleEl.textContent = `編輯車款：${existing.brand} ${existing.model}`;
+      deleteBtn.hidden = false;
+      document.getElementById('fBikeId').value = existing.id;
+      document.getElementById('fBrand').value = existing.brand || '';
+      document.getElementById('fModel').value = existing.model || '';
+      document.getElementById('fGeneration').value = existing.generation || '';
+      document.getElementById('fBodyStyle').value = existing.bodyStyle || '街車';
+      document.getElementById('fCondition').value = existing.condition || 'used';
+      document.getElementById('fSpecsStatus').value = existing.specsStatus || 'pending';
+      document.getElementById('fCylinders').value = String(existing.cylinders || 4);
+      document.getElementById('fCylinderLabel').value = existing.cylinderLabel || '';
+      document.getElementById('fDisplacement').value = existing.displacementCc || '';
+      document.getElementById('fWetWeight').value = existing.wetWeightKg || '';
+      document.getElementById('fSeatHeight').value = existing.seatHeightMm || '';
+      document.getElementById('fTankLiters').value = existing.tankLiters || '';
+      document.getElementById('fHorsepower').value = existing.horsepowerText || '';
+      document.getElementById('fTorque').value = existing.torqueText || '';
+
+      document.getElementById('fPriceLow').value = existing.priceRange.low;
+      document.getElementById('fPriceMid').value = existing.priceRange.mid;
+      document.getElementById('fPriceHigh').value = existing.priceRange.high;
+      document.getElementById('fPriceStatus').value = existing.priceRange.status || 'market_est';
+      document.getElementById('fPriceNote').value = existing.priceRange.note || '';
+
+      document.getElementById('fFuelMin').value = existing.fuelEconomy.minKmL || '';
+      document.getElementById('fFuelAvg').value = existing.fuelEconomy.avgKmL || '';
+      document.getElementById('fFuelMax').value = existing.fuelEconomy.maxKmL || '';
+      document.getElementById('fFuelStatus').value = existing.fuelEconomy.status || 'market_est';
+      document.getElementById('fFuelNote').value = existing.fuelEconomy.note || '';
+
+      document.getElementById('fScoreCommute').value = existing.scores.commute;
+      document.getElementById('fScorePower').value = existing.scores.power;
+      document.getElementById('fScoreSound').value = existing.scores.sound;
+      document.getElementById('fScoreMaint').value = existing.scores.maintenance;
+      document.getElementById('fScoreCp').value = existing.scores.valueCp;
+
+      document.getElementById('fCommuteNote').value = existing.commuteNote || '';
+      document.getElementById('fSoundNote').value = existing.soundNote || '';
+      document.getElementById('fMaintStatus').value = existing.maintenanceStatus || 'market_est';
+      document.getElementById('fMaintNote').value = existing.maintenanceNote || '';
+      document.getElementById('fUpdatedAt').value = existing.updatedAt || today;
+
+      document.getElementById('fHmLevel').value = existing.risks.highMileageLevel || 'medium';
+      document.getElementById('fHmStatus').value = existing.risks.highMileageStatus || 'market_est';
+      document.getElementById('fHmNote').value = existing.risks.highMileageNote || '';
+
+      document.getElementById('fEcuLevel').value = existing.risks.recallEcuLevel || 'medium';
+      document.getElementById('fEcuStatus').value = existing.risks.recallEcuStatus || 'pending';
+      document.getElementById('fEcuNote').value = existing.risks.recallEcuNote || '';
+
+      document.getElementById('fPros').value = (existing.pros || []).join('\n');
+      document.getElementById('fCons').value = (existing.cons || []).join('\n');
+      document.getElementById('fSourceNote').value = existing.sourceNote || '';
+    } else {
+      titleEl.textContent = '新增自訂車款';
+      deleteBtn.hidden = true;
+      document.getElementById('bikeForm').reset();
+      document.getElementById('fBikeId').value = '';
+      document.getElementById('fBodyStyle').value = '街車';
+      document.getElementById('fCondition').value = 'used';
+      document.getElementById('fSpecsStatus').value = 'pending';
+      document.getElementById('fPriceStatus').value = 'pending';
+      document.getElementById('fFuelStatus').value = 'pending';
+      document.getElementById('fMaintStatus').value = 'pending';
+      document.getElementById('fHmStatus').value = 'pending';
+      document.getElementById('fEcuStatus').value = 'pending';
+      document.getElementById('fCylinders').value = '4';
+      document.getElementById('fCylinderLabel').value = '並列四缸';
+      document.getElementById('fPriceLow').value = '180000';
+      document.getElementById('fPriceMid').value = '220000';
+      document.getElementById('fPriceHigh').value = '260000';
+      document.getElementById('fFuelMin').value = '15';
+      document.getElementById('fFuelAvg').value = '18';
+      document.getElementById('fFuelMax').value = '21';
+      document.getElementById('fScoreCommute').value = '7.5';
+      document.getElementById('fScorePower').value = '8.0';
+      document.getElementById('fScoreSound').value = '8.0';
+      document.getElementById('fScoreMaint').value = '7.5';
+      document.getElementById('fScoreCp').value = '8.0';
+      document.getElementById('fUpdatedAt').value = today;
+    }
+
+    backdrop.hidden = false;
+    drawer.setAttribute('aria-hidden', 'false');
+    drawer.classList.add('is-open');
+    document.getElementById('fBrand').focus();
+  }
+
+  function closeBikeDrawer() {
+    document.getElementById('bikeDrawer').classList.remove('is-open');
+    document.getElementById('bikeDrawer').setAttribute('aria-hidden', 'true');
+    document.getElementById('bikeDrawerBackdrop').hidden = true;
+  }
+
+  function handleBikeFormSubmit(e) {
+    e.preventDefault();
+    const idVal = document.getElementById('fBikeId').value.trim();
+    const brand = document.getElementById('fBrand').value.trim();
+    const model = document.getElementById('fModel').value.trim();
+    if (!brand || !model) {
+      showToast('請填寫廠牌與車款名稱', true);
+      return;
+    }
+
+    const priceLow = Math.max(0, Number(document.getElementById('fPriceLow').value) || 0);
+    const priceMid = Math.max(0, Number(document.getElementById('fPriceMid').value) || 0);
+    const priceHigh = Math.max(priceMid, Number(document.getElementById('fPriceHigh').value) || 0);
+
+    const cyl = Number(document.getElementById('fCylinders').value) || 4;
+    const defaultCylLabel = { 1: '單缸', 2: '並列雙缸', 3: '並列三缸', 4: '並列四缸' }[cyl] || `${cyl} 缸`;
+
+    const bikeRecord = {
+      id: idVal || 'bike-' + Date.now().toString(36),
+      brand,
+      model,
+      generation: document.getElementById('fGeneration').value.trim() || '年份待補',
+      bodyStyle: document.getElementById('fBodyStyle').value.trim() || '街車',
+      condition: document.getElementById('fCondition').value,
+      displacementCc: Number(document.getElementById('fDisplacement').value) || 650,
+      cylinders: cyl,
+      cylinderLabel: document.getElementById('fCylinderLabel').value.trim() || defaultCylLabel,
+      horsepowerText: document.getElementById('fHorsepower').value.trim() || '待確認',
+      torqueText: document.getElementById('fTorque').value.trim() || '待確認',
+      wetWeightKg: Number(document.getElementById('fWetWeight').value) || 200,
+      seatHeightMm: Number(document.getElementById('fSeatHeight').value) || 810,
+      tankLiters: Number(document.getElementById('fTankLiters').value) || 15,
+      priceRange: {
+        low: Math.min(priceLow, priceMid),
+        mid: priceMid,
+        high: priceHigh,
+        status: document.getElementById('fPriceStatus').value,
+        note: document.getElementById('fPriceNote').value.trim() || '尚未填寫行情備註，待實車核對。'
+      },
+      specsStatus: document.getElementById('fSpecsStatus').value,
+      fuelEconomy: {
+        minKmL: Number(document.getElementById('fFuelMin').value) || 15,
+        avgKmL: Number(document.getElementById('fFuelAvg').value) || 18,
+        maxKmL: Number(document.getElementById('fFuelMax').value) || 20,
+        status: document.getElementById('fFuelStatus').value,
+        note: document.getElementById('fFuelNote').value.trim() || '待實車驗證油耗。'
+      },
+      scores: {
+        commute: clampScore(document.getElementById('fScoreCommute').value),
+        power: clampScore(document.getElementById('fScorePower').value),
+        sound: clampScore(document.getElementById('fScoreSound').value),
+        maintenance: clampScore(document.getElementById('fScoreMaint').value),
+        valueCp: clampScore(document.getElementById('fScoreCp').value)
+      },
+      risks: {
+        highMileageLevel: document.getElementById('fHmLevel').value,
+        highMileageNote: document.getElementById('fHmNote').value.trim() || '待補高里程檢查重點。',
+        highMileageStatus: document.getElementById('fHmStatus').value,
+        recallEcuLevel: document.getElementById('fEcuLevel').value,
+        recallEcuNote: document.getElementById('fEcuNote').value.trim() || '看車前請查核 VIN 原廠召回與 ECU 狀態。',
+        recallEcuStatus: document.getElementById('fEcuStatus').value
+      },
+      maintenanceNote: document.getElementById('fMaintNote').value.trim() || '待補保養與耗材費用紀錄。',
+      maintenanceStatus: document.getElementById('fMaintStatus').value,
+      commuteNote: document.getElementById('fCommuteNote').value.trim() || '待補騎姿與日常通勤感受。',
+      soundNote: document.getElementById('fSoundNote').value.trim() || '待補排氣與進氣聲浪感受。',
+      pros: splitLines(document.getElementById('fPros').value),
+      cons: splitLines(document.getElementById('fCons').value),
+      updatedAt: document.getElementById('fUpdatedAt').value || new Date().toISOString().slice(0, 10),
+      sourceNote: document.getElementById('fSourceNote').value.trim() || '個人手動新增／更新'
+    };
+
+    const existingIdx = state.bikes.findIndex((b) => b.id === bikeRecord.id);
+    if (existingIdx >= 0) {
+      state.bikes[existingIdx] = bikeRecord;
+      showToast(`已更新「${bikeRecord.brand} ${bikeRecord.model}」`);
+    } else {
+      state.bikes.push(bikeRecord);
+      state.compareIds.push(bikeRecord.id);
+      state.focusBikeId = bikeRecord.id;
+      showToast(`已新增「${bikeRecord.brand} ${bikeRecord.model}」並納入比較`);
+    }
+
+    saveState();
+    closeBikeDrawer();
+    renderAll();
+  }
+
+  function clampScore(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return 7;
+    return Math.min(10, Math.max(1, Number(n.toFixed(1))));
+  }
+
+  function splitLines(text) {
+    const lines = String(text || '')
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return lines.length > 0 ? lines : ['待補充'];
+  }
+
+  // ---------- 抽屜控制：個人偏好 ----------
+
+  function openProfileDrawer() {
+    const p = state.userProfile;
+    document.getElementById('pPurpose').value = p.purpose || '';
+    document.getElementById('pKmMin').value = p.oneWayKmMin;
+    document.getElementById('pKmMax').value = p.oneWayKmMax;
+    document.getElementById('pDaysPerMonth').value = p.commuteDaysPerMonth;
+    document.getElementById('pFuelPrice').value = p.fuelPricePerLiter;
+
+    const cylSet = new Set(p.preferredCylinders || []);
+    document.getElementById('pCyl3').checked = cylSet.has(3);
+    document.getElementById('pCyl4').checked = cylSet.has(4);
+    document.getElementById('pCyl2').checked = cylSet.has(2);
+    document.getElementById('pCyl1').checked = cylSet.has(1);
+    document.getElementById('pPreferUsed').checked = Boolean(p.preferUsed);
+
+    document.getElementById('profileDrawerBackdrop').hidden = false;
+    const drawer = document.getElementById('profileDrawer');
+    drawer.setAttribute('aria-hidden', 'false');
+    drawer.classList.add('is-open');
+    document.getElementById('pPurpose').focus();
+  }
+
+  function closeProfileDrawer() {
+    const drawer = document.getElementById('profileDrawer');
+    drawer.classList.remove('is-open');
+    drawer.setAttribute('aria-hidden', 'true');
+    document.getElementById('profileDrawerBackdrop').hidden = true;
+  }
+
+  function resetFilters() {
+    state.filters = {
+      search: '',
+      cylinder: 'all',
+      usedOnly: false,
+      budgetFitOnly: false,
+      riskFilter: 'all',
+      sortBy: 'score_desc'
+    };
+    saveState();
+    renderAll();
+  }
+
+  // ---------- 事件綁定 ----------
+
+  function bindEvents() {
+    // 貸款試算輸入
+    document.getElementById('selectFocusBike').addEventListener('change', (e) => {
+      state.focusBikeId = e.target.value;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('selectPriceMode').addEventListener('change', (e) => {
+      state.loanConfig.priceMode = e.target.value;
+      if (e.target.value === 'custom') {
+        const focusBike = state.bikes.find((b) => b.id === state.focusBikeId);
+        if (focusBike && !state.loanConfig.customPrice) {
+          state.loanConfig.customPrice = focusBike.priceRange.mid;
+        }
+      }
+      state.activeScenarioId = null;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('inputCustomPrice').addEventListener('input', (e) => {
+      state.loanConfig.customPrice = Math.max(0, Number(e.target.value) || 0);
+      state.activeScenarioId = null;
+      saveState();
+      renderAll();
+    });
+
+    const syncDown = (val) => {
+      state.loanConfig.downPayment = Math.max(0, Number(val) || 0);
+      state.activeScenarioId = null;
+      saveState();
+      renderAll();
+    };
+    document.getElementById('inputDownPayment').addEventListener('input', (e) => syncDown(e.target.value));
+    document.getElementById('rangeDownPayment').addEventListener('input', (e) => syncDown(e.target.value));
+
+    const syncRate = (val) => {
+      state.loanConfig.annualRate = Math.max(0, Math.min(30, Number(val) || 0));
+      state.activeScenarioId = null;
+      saveState();
+      renderAll();
+    };
+    document.getElementById('inputAnnualRate').addEventListener('input', (e) => syncRate(e.target.value));
+    document.getElementById('rangeAnnualRate').addEventListener('input', (e) => syncRate(e.target.value));
+
+    document.getElementById('selectTermMonths').addEventListener('change', (e) => {
+      state.loanConfig.termMonths = Number(e.target.value) || 48;
+      state.activeScenarioId = null;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('inputTargetMin').addEventListener('input', (e) => {
+      state.loanConfig.targetMonthlyMin = Math.max(0, Number(e.target.value) || 0);
+      state.activeScenarioId = null;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('inputTargetMax').addEventListener('input', (e) => {
+      state.loanConfig.targetMonthlyMax = Math.max(500, Number(e.target.value) || 5000);
+      state.activeScenarioId = null;
+      saveState();
+      renderAll();
+    });
+
+    // 儲存新預算情境
+    document.getElementById('btnSaveScenario').addEventListener('click', () => {
+      const input = document.getElementById('inputScenarioName');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('請先輸入預算情境名稱', true);
+        input.focus();
+        return;
+      }
+      const newScenario = {
+        id: 'scn-' + Date.now().toString(36),
+        name,
+        note: `自訂儲存於 ${new Date().toISOString().slice(0, 10)}`,
+        createdAt: new Date().toISOString().slice(0, 10),
+        config: deepClone(state.loanConfig)
+      };
+      state.scenarios.push(newScenario);
+      state.activeScenarioId = newScenario.id;
+      input.value = '';
+      saveState();
+      renderAll();
+      showToast(`已儲存預算情境「${name}」`);
+    });
+
+    // 情境點擊（事件委派，同時涵蓋情境列與交叉試算表）
+    document.addEventListener('click', (e) => {
+      const applyScenarioBtn = e.target.closest('[data-scenario-id]');
+      if (applyScenarioBtn) {
+        const sid = applyScenarioBtn.dataset.scenarioId;
+        const found = state.scenarios.find((s) => s.id === sid);
+        if (found) {
+          state.loanConfig = deepClone(found.config);
+          state.activeScenarioId = found.id;
+          saveState();
+          renderAll();
+          showToast(`已套用情境「${found.name}」`);
+        }
+        return;
+      }
+
+      const delScenarioBtn = e.target.closest('[data-delete-scenario]');
+      if (delScenarioBtn) {
+        const sid = delScenarioBtn.dataset.deleteScenario;
+        const found = state.scenarios.find((s) => s.id === sid);
+        state.scenarios = state.scenarios.filter((s) => s.id !== sid);
+        if (state.activeScenarioId === sid) state.activeScenarioId = null;
+        saveState();
+        renderAll();
+        if (found) showToast(`已刪除情境「${found.name}」`);
+        return;
+      }
+
+      const focusBtn = e.target.closest('[data-focus-bike]');
+      if (focusBtn) {
+        state.focusBikeId = focusBtn.dataset.focusBike;
+        saveState();
+        renderAll();
+        const focusBike = state.bikes.find((b) => b.id === state.focusBikeId);
+        if (focusBike) showToast(`貸款試算已切換為「${focusBike.model}」`);
+        return;
+      }
+
+      const editBtn = e.target.closest('[data-edit-bike]');
+      if (editBtn) {
+        openBikeDrawer(editBtn.dataset.editBike);
+        return;
+      }
+
+      const removeCompareBtn = e.target.closest('[data-remove-compare]');
+      if (removeCompareBtn) {
+        const bid = removeCompareBtn.dataset.removeCompare;
+        state.compareIds = state.compareIds.filter((id) => id !== bid);
+        saveState();
+        renderAll();
+      }
+    });
+
+    // 勾選比較表
+    document.addEventListener('change', (e) => {
+      const cmpBox = e.target.closest('[data-toggle-compare]');
+      if (cmpBox) {
+        const bid = cmpBox.dataset.toggleCompare;
+        if (cmpBox.checked) {
+          if (!state.compareIds.includes(bid)) state.compareIds.push(bid);
+        } else {
+          state.compareIds = state.compareIds.filter((id) => id !== bid);
+        }
+        saveState();
+        renderCompareView();
+      }
+    });
+
+    // 篩選器
+    document.getElementById('inputSearch').addEventListener('input', (e) => {
+      state.filters.search = e.target.value;
+      saveState();
+      renderRankingView(getFilteredAndSorted());
+    });
+
+    document.getElementById('selectSortBy').addEventListener('change', (e) => {
+      state.filters.sortBy = e.target.value;
+      saveState();
+      renderRankingView(getFilteredAndSorted());
+    });
+
+    document.getElementById('selectRiskFilter').addEventListener('change', (e) => {
+      state.filters.riskFilter = e.target.value;
+      saveState();
+      renderRankingView(getFilteredAndSorted());
+    });
+
+    document.getElementById('cylinderFilters').addEventListener('click', (e) => {
+      const pill = e.target.closest('.toggle-pill');
+      if (!pill) return;
+      state.filters.cylinder = pill.dataset.cyl;
+      saveState();
+      renderFiltersAndWeights();
+      renderRankingView(getFilteredAndSorted());
+    });
+
+    document.getElementById('chkUsedOnly').addEventListener('change', (e) => {
+      state.filters.usedOnly = e.target.checked;
+      saveState();
+      renderRankingView(getFilteredAndSorted());
+    });
+
+    document.getElementById('chkBudgetFitOnly').addEventListener('change', (e) => {
+      state.filters.budgetFitOnly = e.target.checked;
+      saveState();
+      renderRankingView(getFilteredAndSorted());
+    });
+
+    document.getElementById('btnResetFilters').addEventListener('click', resetFilters);
+
+    // 權重滑桿（事件委派）
+    document.getElementById('weightsSliders').addEventListener('input', (e) => {
+      const key = e.target.dataset.weightKey;
+      if (!key) return;
+      state.userProfile.weights[key] = Number(e.target.value) || 0;
+      saveState();
+      // 更新百分比顯示不重建 slider DOM 以保持拖曳流暢
+      const totalW = Object.values(state.userProfile.weights).reduce((a, b) => a + (Number(b) || 0), 0) || 1;
+      document.querySelectorAll('#weightsSliders .weight-item').forEach((item) => {
+        const input = item.querySelector('input');
+        const labelVal = item.querySelector('strong');
+        const v = Number(state.userProfile.weights[input.dataset.weightKey]) || 0;
+        labelVal.textContent = Math.round((v / totalW) * 100) + '%';
+      });
+      renderRankingView(getFilteredAndSorted());
+      renderCompareView();
+    });
+
+    document.getElementById('btnResetWeights').addEventListener('click', () => {
+      state.userProfile.weights = deepClone(DATA.DEFAULT_USER_PROFILE.weights);
+      saveState();
+      renderAll();
+      showToast('已恢復預設推薦權重');
+    });
+
+    // 檢視分頁切換
+    document.querySelectorAll('.view-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        state.activeView = tab.dataset.view;
+        saveState();
+        renderViewTabs();
+      });
+    });
+
+    document.getElementById('btnSelectAllCompare').addEventListener('click', () => {
+      state.compareIds = state.bikes.map((b) => b.id);
+      saveState();
+      renderAll();
+      showToast(`已將全部 ${state.bikes.length} 台車款納入比較`);
+    });
+
+    document.getElementById('chkHighlightBest').addEventListener('change', (e) => {
+      state.highlightBest = e.target.checked;
+      saveState();
+      renderCompareView();
+    });
+
+    // 車款抽屜事件
+    document.getElementById('btnAddBike').addEventListener('click', () => openBikeDrawer(null));
+    document.getElementById('btnCloseBikeDrawer').addEventListener('click', closeBikeDrawer);
+    document.getElementById('btnCancelBikeDrawer').addEventListener('click', closeBikeDrawer);
+    document.getElementById('bikeDrawerBackdrop').addEventListener('click', closeBikeDrawer);
+    document.getElementById('bikeForm').addEventListener('submit', handleBikeFormSubmit);
+
+    document.getElementById('btnDeleteBike').addEventListener('click', () => {
+      const id = document.getElementById('fBikeId').value;
+      if (state.bikes.length <= 1) {
+        showToast('至少需保留一台車款', true);
+        return;
+      }
+      const target = state.bikes.find((b) => b.id === id);
+      if (!target) return;
+      if (!window.confirm(`確定要刪除「${target.brand} ${target.model}」嗎？`)) return;
+
+      state.bikes = state.bikes.filter((b) => b.id !== id);
+      state.compareIds = state.compareIds.filter((cid) => cid !== id);
+      if (state.focusBikeId === id) state.focusBikeId = state.bikes[0].id;
+      saveState();
+      closeBikeDrawer();
+      renderAll();
+      showToast(`已刪除「${target.brand} ${target.model}」`);
+    });
+
+    // 個人條件抽屜事件
+    document.getElementById('btnOpenProfile').addEventListener('click', openProfileDrawer);
+    document.getElementById('btnCloseProfileDrawer').addEventListener('click', closeProfileDrawer);
+    document.getElementById('btnCancelProfileDrawer').addEventListener('click', closeProfileDrawer);
+    document.getElementById('profileDrawerBackdrop').addEventListener('click', closeProfileDrawer);
+
+    document.getElementById('profileForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const kmMin = Math.max(1, Number(document.getElementById('pKmMin').value) || 25);
+      const kmMax = Math.max(kmMin, Number(document.getElementById('pKmMax').value) || 50);
+      const cyls = [3, 4, 2, 1].filter((c) => document.getElementById('pCyl' + c).checked);
+
+      state.userProfile.purpose = document.getElementById('pPurpose').value.trim() || '日常通勤';
+      state.userProfile.oneWayKmMin = kmMin;
+      state.userProfile.oneWayKmMax = kmMax;
+      state.userProfile.commuteDaysPerMonth = Math.max(1, Number(document.getElementById('pDaysPerMonth').value) || 22);
+      state.userProfile.fuelPricePerLiter = Math.max(10, Number(document.getElementById('pFuelPrice').value) || 31.5);
+      state.userProfile.preferredCylinders = cyls.length > 0 ? cyls : [3, 4];
+      state.userProfile.preferUsed = document.getElementById('pPreferUsed').checked;
+
+      saveState();
+      closeProfileDrawer();
+      renderAll();
+      showToast('已更新個人通勤條件與偏好');
+    });
+
+    document.getElementById('btnResetProfile').addEventListener('click', () => {
+      state.userProfile = deepClone(DATA.DEFAULT_USER_PROFILE);
+      saveState();
+      closeProfileDrawer();
+      renderAll();
+      showToast('已恢復預設通勤條件與偏好');
+    });
+
+    // JSON 匯出／匯入／重設
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        schemaVersion: state.schemaVersion,
+        userProfile: state.userProfile,
+        loanConfig: state.loanConfig,
+        scenarios: state.scenarios,
+        bikes: state.bikes
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `moto-picker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('已匯出車款、偏好與預算情境 JSON');
+    });
+
+    document.getElementById('inputImportJson').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          if (!parsed || !Array.isArray(parsed.bikes) || parsed.bikes.length === 0) {
+            throw new Error('JSON 內缺少有效的 bikes 陣列');
+          }
+          state.bikes = parsed.bikes;
+          if (parsed.userProfile) state.userProfile = { ...state.userProfile, ...parsed.userProfile };
+          if (parsed.loanConfig) state.loanConfig = { ...state.loanConfig, ...parsed.loanConfig };
+          if (Array.isArray(parsed.scenarios)) state.scenarios = parsed.scenarios;
+          state.focusBikeId = state.bikes[0].id;
+          state.compareIds = state.bikes.map((b) => b.id);
+          saveState();
+          renderAll();
+          showToast(`已成功匯入 ${state.bikes.length} 台車款與設定`);
+        } catch (err) {
+          showToast('匯入失敗：JSON 格式無效（' + err.message + '）', true);
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('btnResetAllData').addEventListener('click', () => {
+      if (!window.confirm('確定要清除所有自訂車款與預算情境，還原成初始資料嗎？')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = createDefaultState();
+      saveState();
+      renderAll();
+      showToast('已還原為初始預設資料庫');
+    });
+
+    // Esc 鍵關閉抽屜
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeBikeDrawer();
+        closeProfileDrawer();
+      }
+    });
+  }
+
+  bindEvents();
+  renderAll();
+})();
+
+  </script>
+</body>
+</html>
