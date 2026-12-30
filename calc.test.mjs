@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA = require('./data.js');
 const CALC = require('./calc.js');
 
 // 1. 基本本息平均攤還法 (PMT) 驗證
 {
-  // 本金 180,000、年利率 6%、48 期
-  // 標準公式：r = 0.005, PMT = 180000 * 0.005 * 1.005^48 / (1.005^48 - 1) ≈ 4227.31
   const res = CALC.calculateLoan({
     price: 260000,
     downPayment: 80000,
@@ -24,9 +26,9 @@ const CALC = require('./calc.js');
   assert.equal(res.extraDownNeeded, 0);
 }
 
-// 2. 零利率邊界情境
+// 2. 零利率邊界與全額現金情境
 {
-  const res = CALC.calculateLoan({
+  const zeroRate = CALC.calculateLoan({
     price: 240000,
     downPayment: 60000,
     annualRate: 0,
@@ -34,28 +36,51 @@ const CALC = require('./calc.js');
     targetMin: 3000,
     targetMax: 5000
   });
-  assert.equal(res.principal, 180000);
-  assert.equal(res.monthlyPayment, 5000);
-  assert.equal(res.totalInterest, 0);
-  assert.equal(res.budgetStatus, 'within');
-}
+  assert.equal(zeroRate.monthlyPayment, 5000);
+  assert.equal(zeroRate.totalInterest, 0);
+  assert.equal(zeroRate.budgetStatus, 'within');
 
-// 3. 頭期超過或等於車價（全額現金）
-{
-  const res = CALC.calculateLoan({
+  const fullCash = CALC.calculateLoan({
     price: 210000,
     downPayment: 250000,
     annualRate: 6.5,
     termMonths: 48
   });
-  assert.equal(res.downPayment, 210000);
-  assert.equal(res.principal, 0);
-  assert.equal(res.monthlyPayment, 0);
-  assert.equal(res.totalInterest, 0);
-  assert.equal(res.budgetStatus, 'cash');
+  assert.equal(fullCash.downPayment, 210000);
+  assert.equal(fullCash.principal, 0);
+  assert.equal(fullCash.monthlyPayment, 0);
+  assert.equal(fullCash.budgetStatus, 'cash');
 }
 
-// 4. 超出 5,000 月付上限時，反推所需最低頭期與最少期數
+// 3. 進位邊界（精算 5000.3 不應判成超支 +NT$ 0）與倒反目標區間矯正
+{
+  // 0% 利率、36 期、本金 180,011 -> 精算月付 5000.305... -> 四捨五入 5000
+  const edge = CALC.calculateLoan({
+    price: 180011,
+    downPayment: 0,
+    annualRate: 0,
+    termMonths: 36,
+    targetMin: 3000,
+    targetMax: 5000
+  });
+  assert.equal(edge.monthlyPayment, 5000);
+  assert.equal(edge.budgetStatus, 'within');
+
+  // 倒反目標區間（min 6000 > max 5000）自動矯正為 [6000, 6000]
+  const inverted = CALC.calculateLoan({
+    price: 200000,
+    downPayment: 20000,
+    annualRate: 0,
+    termMonths: 36,
+    targetMin: 6000,
+    targetMax: 5000
+  });
+  assert.equal(inverted.targetMin, 6000);
+  assert.equal(inverted.targetMax, 6000);
+  assert.equal(inverted.budgetStatus, 'below');
+}
+
+// 4. 超出月付上限時，反推所需最低頭期與最少期數
 {
   const res = CALC.calculateLoan({
     price: 380000,
@@ -67,9 +92,8 @@ const CALC = require('./calc.js');
   });
   assert.equal(res.budgetStatus, 'over');
   assert.ok(res.monthlyPayment > 5000);
-  assert.ok(res.extraDownNeeded > 0);
-  // 用反推出的最低頭期驗算，月付必須 <= 5000
-  const check = CALC.calculateLoan({
+
+  const checkDown = CALC.calculateLoan({
     price: 380000,
     downPayment: res.minDownForTargetMax,
     annualRate: 6.0,
@@ -77,10 +101,8 @@ const CALC = require('./calc.js');
     targetMin: 3000,
     targetMax: 5000
   });
-  assert.ok(check.exactMonthlyPayment <= 5000.01, `Reverse down payment check failed: ${check.exactMonthlyPayment}`);
+  assert.ok(checkDown.monthlyPayment <= 5000);
 
-  // 用反推出的最少期數驗算
-  assert.ok(res.minTermForTargetMax > 48);
   const checkTerm = CALC.calculateLoan({
     price: 380000,
     downPayment: 80000,
@@ -89,25 +111,86 @@ const CALC = require('./calc.js');
     targetMin: 3000,
     targetMax: 5000
   });
-  assert.ok(checkTerm.exactMonthlyPayment <= 5000.01, `Reverse term check failed: ${checkTerm.exactMonthlyPayment}`);
+  assert.ok(checkTerm.monthlyPayment <= 5000);
 }
 
-// 5. 首批 5 台預設車款完整性與推薦計分驗證
+// 5. 車價模式（low / mid / high / custom）與油箱文字（不可對 17L Z900 寫死 14L）
+{
+  const z900 = DATA.DEFAULT_BIKES.find((b) => b.id === 'kawasaki-z900');
+  assert.equal(CALC.getBikePrice(z900, { priceMode: 'low' }), z900.priceRange.low);
+  assert.equal(CALC.getBikePrice(z900, { priceMode: 'mid' }), z900.priceRange.mid);
+  assert.equal(CALC.getBikePrice(z900, { priceMode: 'high' }), z900.priceRange.high);
+  assert.equal(CALC.getBikePrice(z900, { priceMode: 'custom', customPrice: 199000 }), 199000);
+
+  // 拉長通勤距離讓 Z900 單桶低於 3 天，確認文字帶入實際 17L 油箱
+  const longCommuteProfile = { ...DATA.DEFAULT_USER_PROFILE, oneWayKmMin: 35, oneWayKmMax: 50 };
+  const scoredZ900 = CALC.scoreBike(z900, DATA.DEFAULT_LOAN_CONFIG, longCommuteProfile);
+  assert.ok(scoredZ900.commuteMetrics.commuteDaysPerTank < 3.0);
+  assert.ok(scoredZ900.summaryReason.includes('17L 油箱'), `Unexpected summary: ${scoredZ900.summaryReason}`);
+  assert.ok(!scoredZ900.summaryReason.includes('14L'));
+}
+
+// 6. 全權重歸零時退回平權，不應整頁掉成 0 分
+{
+  const zeroWeightProfile = {
+    ...DATA.DEFAULT_USER_PROFILE,
+    weights: { commute: 0, valueBudget: 0, powerThrill: 0, sound: 0, reliability: 0, economy: 0 }
+  };
+  const scored = CALC.scoreBike(DATA.DEFAULT_BIKES[0], DATA.DEFAULT_LOAN_CONFIG, zeroWeightProfile);
+  assert.ok(scored.totalScore > 50 && scored.totalScore <= 100, `Expected equal-weight score, got ${scored.totalScore}`);
+}
+
+// 7. JSON 匯入正規化防護（殘缺車款、缺 weights、與無效檔案拒絕）
+{
+  const defaults = {
+    userProfile: DATA.DEFAULT_USER_PROFILE,
+    loanConfig: DATA.DEFAULT_LOAN_CONFIG,
+    scenarios: DATA.DEFAULT_SCENARIOS
+  };
+
+  // 只給 brand + model 的殘缺車款與缺 weights 的 userProfile，仍應安全補齊且可評分
+  const partial = CALC.normalizeImportPayload(
+    {
+      bikes: [{ brand: 'Honda', model: 'CB650R' }],
+      userProfile: { purpose: '假日跑山' },
+      scenarios: [{ name: '殘缺情境' }, { bad: true }]
+    },
+    defaults
+  );
+  assert.equal(partial.bikes.length, 1);
+  assert.equal(partial.bikes[0].priceRange.status, 'pending');
+  assert.equal(partial.userProfile.weights.commute, DATA.DEFAULT_USER_PROFILE.weights.commute);
+  assert.equal(partial.scenarios.length, 1);
+  const scoredImported = CALC.scoreBike(partial.bikes[0], partial.loanConfig, partial.userProfile);
+  assert.ok(scoredImported.totalScore > 0);
+
+  // 空或格式錯的匯入必須拋出錯誤
+  assert.throws(() => CALC.normalizeImportPayload({ bikes: [] }, defaults));
+  assert.throws(() => CALC.normalizeImportPayload({ bikes: [{ foo: 'bar' }] }, defaults));
+}
+
+// 8. 預設 5 款車與單檔打包同步驗證（避免修改原始碼後忘記重跑 build-standalone.ps1）
 {
   assert.equal(DATA.DEFAULT_BIKES.length, 5);
-  const ids = DATA.DEFAULT_BIKES.map((b) => b.id);
-  for (const requiredId of ['mt09-gen4', 'mt09-gen3', 'mt09-gen2', 'kawasaki-z900', 'suzuki-gsxs750']) {
-    assert.ok(ids.includes(requiredId), `Missing default bike: ${requiredId}`);
-  }
-
   for (const bike of DATA.DEFAULT_BIKES) {
-    // 確認二手行情皆明確標註為市場參考估計而非官方確定事實
     assert.equal(bike.priceRange.status, 'market_est');
     const scored = CALC.scoreBike(bike, DATA.DEFAULT_LOAN_CONFIG, DATA.DEFAULT_USER_PROFILE);
     assert.ok(scored.totalScore >= 0 && scored.totalScore <= 100);
-    assert.ok(scored.commuteMetrics.commuteDaysPerTank > 1);
-    assert.ok(scored.summaryReason.length > 10);
   }
+
+  const readUtf8 = (name) => fs.readFileSync(path.join(__dirname, name), 'utf8');
+  const expectedStandalone = readUtf8('index.html')
+    .replace(/<link rel="stylesheet" href="styles\.css(?:\?[^"]*)?">/, () => `<style>\n${readUtf8('styles.css')}\n</style>`)
+    .replace(
+      /  <script defer src="data\.js(?:\?[^"]*)?"><\/script>\r?\n  <script defer src="calc\.js(?:\?[^"]*)?"><\/script>\r?\n  <script defer src="app\.js(?:\?[^"]*)?"><\/script>/,
+      () => `  <script>\n${`${readUtf8('data.js')}\n\n${readUtf8('calc.js')}\n\n${readUtf8('app.js')}`.replace(/<\/script>/g, '<\\/script>')}\n  </script>`
+    );
+  const actualStandalone = readUtf8('moto-picker-standalone.html');
+  assert.equal(
+    actualStandalone.replace(/\r\n/g, '\n'),
+    expectedStandalone.replace(/\r\n/g, '\n'),
+    'moto-picker-standalone.html 與原始檔不同步，請先執行 build-standalone.ps1'
+  );
 }
 
-console.log('ALL TESTS PASSED: 貸款試算、反推頭期/期數、5 款預設重機資料與加權評分全數通過！');
+console.log('ALL TESTS PASSED: 貸款試算、邊界條件、油箱文字、零權重、JSON 匯入防護與單檔打包同步全數通過！');

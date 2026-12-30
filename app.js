@@ -28,8 +28,84 @@
     high: { text: '高風險', tone: 'tone-danger' }
   };
 
+  const PRICE_MODE_SHORT = {
+    low: '低標',
+    mid: '中位數',
+    high: '高標',
+    custom: '自訂價'
+  };
+
+  // 資料驅動的車款表單欄位對應表：新增欄位只需在這裡加一列即可同時支援讀寫
+  const BIKE_FORM_FIELDS = [
+    { id: 'fBikeId', path: 'id', type: 'text', defaultVal: '' },
+    { id: 'fBrand', path: 'brand', type: 'text', defaultVal: '' },
+    { id: 'fModel', path: 'model', type: 'text', defaultVal: '' },
+    { id: 'fGeneration', path: 'generation', type: 'text', defaultVal: '' },
+    { id: 'fBodyStyle', path: 'bodyStyle', type: 'text', defaultVal: '街車' },
+    { id: 'fCondition', path: 'condition', type: 'text', defaultVal: 'used' },
+    { id: 'fSpecsStatus', path: 'specsStatus', type: 'text', defaultVal: 'pending' },
+    { id: 'fCylinders', path: 'cylinders', type: 'number', defaultVal: 4 },
+    { id: 'fCylinderLabel', path: 'cylinderLabel', type: 'text', defaultVal: '並列四缸' },
+    { id: 'fDisplacement', path: 'displacementCc', type: 'number', defaultVal: '' },
+    { id: 'fWetWeight', path: 'wetWeightKg', type: 'number', defaultVal: '' },
+    { id: 'fSeatHeight', path: 'seatHeightMm', type: 'number', defaultVal: '' },
+    { id: 'fTankLiters', path: 'tankLiters', type: 'number', defaultVal: '' },
+    { id: 'fHorsepower', path: 'horsepowerText', type: 'text', defaultVal: '' },
+    { id: 'fTorque', path: 'torqueText', type: 'text', defaultVal: '' },
+    { id: 'fPriceLow', path: 'priceRange.low', type: 'number', defaultVal: 180000 },
+    { id: 'fPriceMid', path: 'priceRange.mid', type: 'number', defaultVal: 220000 },
+    { id: 'fPriceHigh', path: 'priceRange.high', type: 'number', defaultVal: 260000 },
+    { id: 'fPriceStatus', path: 'priceRange.status', type: 'text', defaultVal: 'pending' },
+    { id: 'fPriceNote', path: 'priceRange.note', type: 'text', defaultVal: '' },
+    { id: 'fFuelMin', path: 'fuelEconomy.minKmL', type: 'number', defaultVal: 15 },
+    { id: 'fFuelAvg', path: 'fuelEconomy.avgKmL', type: 'number', defaultVal: 18 },
+    { id: 'fFuelMax', path: 'fuelEconomy.maxKmL', type: 'number', defaultVal: 21 },
+    { id: 'fFuelStatus', path: 'fuelEconomy.status', type: 'text', defaultVal: 'pending' },
+    { id: 'fFuelNote', path: 'fuelEconomy.note', type: 'text', defaultVal: '' },
+    { id: 'fScoreCommute', path: 'scores.commute', type: 'number', defaultVal: 7.5 },
+    { id: 'fScorePower', path: 'scores.power', type: 'number', defaultVal: 8.0 },
+    { id: 'fScoreSound', path: 'scores.sound', type: 'number', defaultVal: 8.0 },
+    { id: 'fScoreMaint', path: 'scores.maintenance', type: 'number', defaultVal: 7.5 },
+    { id: 'fScoreCp', path: 'scores.valueCp', type: 'number', defaultVal: 8.0 },
+    { id: 'fCommuteNote', path: 'commuteNote', type: 'text', defaultVal: '' },
+    { id: 'fSoundNote', path: 'soundNote', type: 'text', defaultVal: '' },
+    { id: 'fMaintStatus', path: 'maintenanceStatus', type: 'text', defaultVal: 'pending' },
+    { id: 'fMaintNote', path: 'maintenanceNote', type: 'text', defaultVal: '' },
+    { id: 'fUpdatedAt', path: 'updatedAt', type: 'date', defaultVal: '' },
+    { id: 'fHmLevel', path: 'risks.highMileageLevel', type: 'text', defaultVal: 'medium' },
+    { id: 'fHmStatus', path: 'risks.highMileageStatus', type: 'text', defaultVal: 'pending' },
+    { id: 'fHmNote', path: 'risks.highMileageNote', type: 'text', defaultVal: '' },
+    { id: 'fEcuLevel', path: 'risks.recallEcuLevel', type: 'text', defaultVal: 'medium' },
+    { id: 'fEcuStatus', path: 'risks.recallEcuStatus', type: 'text', defaultVal: 'pending' },
+    { id: 'fEcuNote', path: 'risks.recallEcuNote', type: 'text', defaultVal: '' },
+    { id: 'fPros', path: 'pros', type: 'lines', defaultVal: [] },
+    { id: 'fCons', path: 'cons', type: 'lines', defaultVal: [] },
+    { id: 'fSourceNote', path: 'sourceNote', type: 'text', defaultVal: '' }
+  ];
+
   function deepClone(obj) {
     return JSON.parse(JSON.stringify(obj));
+  }
+
+  function localDateStr(date = new Date()) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function getByPath(obj, path) {
+    return path.split('.').reduce((acc, k) => (acc && acc[k] !== undefined ? acc[k] : undefined), obj);
+  }
+
+  function setByPath(obj, path, val) {
+    const parts = path.split('.');
+    let cur = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
+      cur = cur[parts[i]];
+    }
+    cur[parts[parts.length - 1]] = val;
   }
 
   function createDefaultState() {
@@ -62,37 +138,28 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.bikes) || parsed.bikes.length === 0) return fallback;
+      const normalized = CALC.normalizeImportPayload(parsed, fallback);
 
       const merged = {
         ...fallback,
-        ...parsed,
-        userProfile: {
-          ...fallback.userProfile,
-          ...(parsed.userProfile || {}),
-          weights: {
-            ...fallback.userProfile.weights,
-            ...((parsed.userProfile && parsed.userProfile.weights) || {})
-          }
-        },
-        loanConfig: {
-          ...fallback.loanConfig,
-          ...(parsed.loanConfig || {})
-        },
+        ...normalized,
+        activeScenarioId: parsed.activeScenarioId || null,
+        focusBikeId: parsed.focusBikeId || normalized.bikes[0].id,
+        compareIds: Array.isArray(parsed.compareIds) ? parsed.compareIds : normalized.bikes.map((b) => b.id),
         filters: {
           ...fallback.filters,
-          ...(parsed.filters || {})
-        }
+          ...(parsed.filters && typeof parsed.filters === 'object' ? parsed.filters : {})
+        },
+        activeView: ['ranking', 'compare', 'scenarios'].includes(parsed.activeView) ? parsed.activeView : 'ranking',
+        highlightBest: parsed.highlightBest !== undefined ? Boolean(parsed.highlightBest) : true
       };
 
-      // 確保焦點車款與比較清單有效
       const bikeIds = new Set(merged.bikes.map((b) => b.id));
-      if (!bikeIds.has(merged.focusBikeId)) {
-        merged.focusBikeId = merged.bikes[0].id;
-      }
-      merged.compareIds = (merged.compareIds || []).filter((id) => bikeIds.has(id));
-      if (merged.compareIds.length === 0) {
-        merged.compareIds = merged.bikes.map((b) => b.id);
+      if (!bikeIds.has(merged.focusBikeId)) merged.focusBikeId = merged.bikes[0].id;
+      merged.compareIds = merged.compareIds.filter((id) => bikeIds.has(id));
+      if (merged.compareIds.length === 0) merged.compareIds = merged.bikes.map((b) => b.id);
+      if (merged.activeScenarioId && !merged.scenarios.some((s) => s.id === merged.activeScenarioId)) {
+        merged.activeScenarioId = null;
       }
       return merged;
     } catch (err) {
@@ -102,13 +169,24 @@
   }
 
   let state = loadState();
+  let saveTimer = null;
+  let lastFocusSelectSignature = '';
 
   function saveState() {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (err) {
       console.warn('無法儲存至 localStorage：', err);
     }
+  }
+
+  function scheduleSave() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveState, 250);
   }
 
   // ---------- 格式化與安全跳脫 ----------
@@ -133,8 +211,7 @@
 
   function statusTagHtml(statusKey, customText) {
     const meta = DATA.VERIFICATION_META[statusKey] || DATA.VERIFICATION_META.pending;
-    const toneClass = 'tone-' + meta.tone;
-    return `<span class="status-tag ${toneClass}" title="${esc(meta.description)}">${esc(customText || meta.shortLabel)}</span>`;
+    return `<span class="status-tag tone-${meta.tone}" title="${esc(meta.description)}">${esc(customText || meta.shortLabel)}</span>`;
   }
 
   function riskTagHtml(level) {
@@ -154,23 +231,27 @@
     }, 3200);
   }
 
+  function setValueIfUnfocused(el, val) {
+    if (el && document.activeElement !== el) {
+      el.value = String(val);
+    }
+  }
+
   // ---------- 資料計算與篩選 ----------
 
   function getEnrichedBikes() {
-    return state.bikes.map((bike) => {
-      const evaluation = CALC.scoreBike(bike, state.loanConfig, state.userProfile);
-      return {
-        bike,
-        eval: evaluation
-      };
-    });
+    return state.bikes.map((bike) => ({
+      bike,
+      eval: CALC.scoreBike(bike, state.loanConfig, state.userProfile)
+    }));
   }
 
-  function getFilteredAndSorted() {
+  function getFilteredAndSorted(enrichedList) {
     const f = state.filters;
     const keyword = (f.search || '').trim().toLowerCase();
+    const source = enrichedList || getEnrichedBikes();
 
-    let list = getEnrichedBikes().filter(({ bike, eval: ev }) => {
+    const list = source.filter(({ bike, eval: ev }) => {
       if (f.usedOnly && bike.condition !== 'used') return false;
       if (f.budgetFitOnly && ev.loan.budgetStatus === 'over') return false;
 
@@ -232,42 +313,39 @@
 
   function renderProfileStrip() {
     const p = state.userProfile;
-    const l = state.loanConfig;
+    const range = CALC.normalizeTargetRange(state.loanConfig.targetMonthlyMin, state.loanConfig.targetMonthlyMax);
+    const { monthlyKm } = CALC.calculateCommuteMetrics(null, p);
     const cylNames = (p.preferredCylinders || [])
       .map((c) => ({ 1: '單缸', 2: '雙缸', 3: '三缸', 4: '四缸' }[c] || `${c}缸`))
       .join('／') || '不限缸數';
 
-    const html = `
+    document.getElementById('profileStripContent').innerHTML = `
       <span>目前偏好條件：</span>
       <span class="profile-pill">用途 <strong>${esc(p.purpose)}</strong></span>
-      <span class="profile-pill num">單趟 <strong>${esc(p.oneWayKmMin)}–${esc(p.oneWayKmMax)} km</strong>（月約 ${Math.round(((p.oneWayKmMin + p.oneWayKmMax) / 2) * 2 * p.commuteDaysPerMonth).toLocaleString('zh-TW')} km）</span>
+      <span class="profile-pill num">單趟 <strong>${esc(p.oneWayKmMin)}–${esc(p.oneWayKmMax)} km</strong>（月約 ${monthlyKm.toLocaleString('zh-TW')} km）</span>
       <span class="profile-pill">偏好 <strong>${esc(p.preferredBodyStyle)} · ${esc(cylNames)} · ${p.preferUsed ? '優先二手高 CP' : '新舊皆可'}</strong></span>
-      <span class="profile-pill is-budget num">目標車貸 <strong>${fmtMoney(l.targetMonthlyMin)} – ${fmtMoney(l.targetMonthlyMax)}／月</strong></span>
+      <span class="profile-pill is-budget num">目標車貸 <strong>${fmtMoney(range.targetMin)} – ${fmtMoney(range.targetMax)}／月</strong></span>
     `;
-    document.getElementById('profileStripContent').innerHTML = html;
   }
 
-  function setValueIfUnfocused(el, val) {
-    if (el && document.activeElement !== el) {
-      el.value = String(val);
-    }
-  }
-
-  function renderLoanControls() {
+  function renderLoanControls(enrichedList) {
     const selectFocus = document.getElementById('selectFocusBike');
-    selectFocus.innerHTML = state.bikes
-      .map(
-        (b) =>
-          `<option value="${esc(b.id)}" ${b.id === state.focusBikeId ? 'selected' : ''}>${esc(b.brand)} ${esc(b.model)}</option>`
-      )
-      .join('');
+    const sig = state.bikes.map((b) => `${b.id}:${b.brand}:${b.model}`).join('|');
+    if (sig !== lastFocusSelectSignature) {
+      selectFocus.innerHTML = state.bikes
+        .map((b) => `<option value="${esc(b.id)}">${esc(b.brand)} ${esc(b.model)}</option>`)
+        .join('');
+      lastFocusSelectSignature = sig;
+    }
+    selectFocus.value = state.focusBikeId;
 
-    const focusBike = state.bikes.find((b) => b.id === state.focusBikeId) || state.bikes[0];
+    const focusEntry = (enrichedList || []).find((x) => x.bike.id === state.focusBikeId) || (enrichedList && enrichedList[0]);
+    const focusBike = focusEntry ? focusEntry.bike : state.bikes[0];
     const l = state.loanConfig;
 
     document.getElementById('selectPriceMode').value = l.priceMode;
     const priceInput = document.getElementById('inputCustomPrice');
-    const resolvedPrice = CALC.getBikePrice(focusBike, l);
+    const resolvedPrice = focusEntry ? focusEntry.eval.loan.price : CALC.getBikePrice(focusBike, l);
     setValueIfUnfocused(priceInput, l.priceMode === 'custom' ? l.customPrice : resolvedPrice);
     priceInput.disabled = l.priceMode !== 'custom';
 
@@ -290,21 +368,22 @@
     setValueIfUnfocused(document.getElementById('inputTargetMin'), l.targetMonthlyMin);
     setValueIfUnfocused(document.getElementById('inputTargetMax'), l.targetMonthlyMax);
 
-    renderLoanReadout(focusBike);
+    renderLoanReadout(focusBike, focusEntry ? focusEntry.eval.loan : null);
     renderScenarioChips();
   }
 
-  function renderLoanReadout(focusBike) {
+  function renderLoanReadout(focusBike, precomputedLoan) {
     if (!focusBike) return;
-    const price = CALC.getBikePrice(focusBike, state.loanConfig);
-    const loan = CALC.calculateLoan({
-      price,
-      downPayment: state.loanConfig.downPayment,
-      annualRate: state.loanConfig.annualRate,
-      termMonths: state.loanConfig.termMonths,
-      targetMin: state.loanConfig.targetMonthlyMin,
-      targetMax: state.loanConfig.targetMonthlyMax
-    });
+    const loan =
+      precomputedLoan ||
+      CALC.calculateLoan({
+        price: CALC.getBikePrice(focusBike, state.loanConfig),
+        downPayment: state.loanConfig.downPayment,
+        annualRate: state.loanConfig.annualRate,
+        termMonths: state.loanConfig.termMonths,
+        targetMin: state.loanConfig.targetMonthlyMin,
+        targetMax: state.loanConfig.targetMonthlyMax
+      });
 
     const totalDenom = Math.max(1, loan.totalCostWithDown);
     const downPct = (loan.downPayment / totalDenom) * 100;
@@ -319,7 +398,7 @@
     } else if (loan.budgetStatus === 'below') {
       badgeHtml = '<span class="status-tag tone-verified">低於目標下限・負擔極輕鬆</span>';
     } else {
-      const over = loan.monthlyPayment - state.loanConfig.targetMonthlyMax;
+      const over = loan.monthlyPayment - loan.targetMax;
       badgeHtml = `<span class="status-tag tone-danger">超出月付上限 +${fmtMoney(over)}</span>`;
     }
 
@@ -329,7 +408,7 @@
         ? `，或將期數延長至 <strong>${loan.minTermForTargetMax} 期</strong>`
         : '';
       advisorHtml = `
-        <span>若想將 <strong>${esc(focusBike.model)}</strong> 壓進每月 ${fmtMoney(state.loanConfig.targetMonthlyMax)} 內：建議頭期提高至 <strong>${fmtMoney(loan.minDownForTargetMax)}</strong>（多準備 ${fmtMoney(loan.extraDownNeeded)}）${termSuggestion}。</span>
+        <span>若想將 <strong>${esc(focusBike.model)}</strong> 壓進每月 ${fmtMoney(loan.targetMax)} 內：建議頭期提高至 <strong>${fmtMoney(loan.minDownForTargetMax)}</strong>（多準備 ${fmtMoney(loan.extraDownNeeded)}）${termSuggestion}。</span>
         <button type="button" class="btn btn-secondary btn-sm" id="btnApplyMinDown" data-down="${loan.minDownForTargetMax}">一鍵套用達標頭期</button>
       `;
     } else {
@@ -339,8 +418,7 @@
     }
 
     const isOver = loan.budgetStatus === 'over';
-    const readoutEl = document.getElementById('loanReadout');
-    readoutEl.innerHTML = `
+    document.getElementById('loanReadout').innerHTML = `
       <div class="loan-readout-top">
         <div>
           <span class="readout-cell-label">${esc(focusBike.brand)} ${esc(focusBike.model)} 試算月付</span>
@@ -379,19 +457,6 @@
 
       <div class="loan-advisor-line">${advisorHtml}</div>
     `;
-
-    const applyBtn = document.getElementById('btnApplyMinDown');
-    if (applyBtn) {
-      applyBtn.addEventListener('click', () => {
-        const targetDown = Number(applyBtn.dataset.down) || 0;
-        // 取整到 1,000 元方便實務規劃
-        state.loanConfig.downPayment = Math.ceil(targetDown / 1000) * 1000;
-        state.activeScenarioId = null;
-        saveState();
-        renderAll();
-        showToast(`已將頭期款調整為 ${fmtMoney(state.loanConfig.downPayment)}`);
-      });
-    }
   }
 
   function renderScenarioChips() {
@@ -407,7 +472,8 @@
       .map((s) => {
         const isActive = s.id === state.activeScenarioId;
         const c = s.config;
-        const meta = `頭期 ${fmtWan(c.downPayment)} · ${c.annualRate}% · ${c.termMonths}期`;
+        const modeLabel = PRICE_MODE_SHORT[c.priceMode] || '中位數';
+        const meta = `${modeLabel} · 頭期 ${fmtWan(c.downPayment)} · ${c.annualRate}% · ${c.termMonths}期`;
         return `
           <div class="scenario-chip ${isActive ? 'active' : ''}" role="listitem" title="${esc(s.note || meta)}">
             <button type="button" class="scenario-chip-apply" data-scenario-id="${esc(s.id)}">
@@ -437,29 +503,29 @@
 
     const container = document.getElementById('weightsSliders');
     const w = state.userProfile.weights;
-    const totalW = Object.values(w).reduce((acc, v) => acc + (Number(v) || 0), 0) || 1;
+    const totalW = Object.values(w).reduce((acc, v) => acc + (Number(v) || 0), 0);
+    const getPct = (val) => (totalW > 0 ? Math.round((val / totalW) * 100) : Math.round(100 / WEIGHT_LABELS.length));
+
     if (!container.querySelector('input')) {
-      const weightsHtml = WEIGHT_LABELS.map(({ key, label }) => {
+      container.innerHTML = WEIGHT_LABELS.map(({ key, label }) => {
         const val = Number(w[key]) || 0;
-        const pct = Math.round((val / totalW) * 100);
         return `
           <div class="weight-item">
             <div class="weight-item-top">
               <label for="w_${key}">${esc(label)}</label>
-              <strong>${pct}%</strong>
+              <strong>${getPct(val)}%</strong>
             </div>
             <input type="range" id="w_${key}" data-weight-key="${key}" min="0" max="40" step="2" value="${val}">
           </div>
         `;
       }).join('');
-      container.innerHTML = weightsHtml;
     } else {
       container.querySelectorAll('.weight-item').forEach((item) => {
         const input = item.querySelector('input');
         const labelVal = item.querySelector('strong');
         const v = Number(w[input.dataset.weightKey]) || 0;
         setValueIfUnfocused(input, v);
-        labelVal.textContent = Math.round((v / totalW) * 100) + '%';
+        labelVal.textContent = getPct(v) + '%';
       });
     }
   }
@@ -473,11 +539,9 @@
         <div class="empty-state">
           <h3>目前篩選條件下沒有符合的車款</h3>
           <p>可能是「僅看月付未超過上限」或風險篩選較嚴格。試著提高頭期款、調整期數，或重設篩選條件。</p>
-          <button type="button" class="btn btn-primary" id="btnEmptyReset">重設所有篩選</button>
+          <button type="button" class="btn btn-primary" data-reset-filters="1">重設所有篩選</button>
         </div>
       `;
-      const btn = document.getElementById('btnEmptyReset');
-      if (btn) btn.addEventListener('click', resetFilters);
       return;
     }
 
@@ -501,7 +565,7 @@
 
         const budgetPill =
           loan.budgetStatus === 'over'
-            ? `<span class="status-tag tone-danger">超預算 +${fmtMoney(loan.monthlyPayment - state.loanConfig.targetMonthlyMax)}</span>`
+            ? `<span class="status-tag tone-danger">超預算 +${fmtMoney(loan.monthlyPayment - loan.targetMax)}</span>`
             : loan.budgetStatus === 'cash'
               ? '<span class="status-tag tone-verified">全額付清</span>'
               : '<span class="status-tag tone-verified">月付達標</span>';
@@ -620,9 +684,10 @@
       .join('');
   }
 
-  function renderCompareView() {
+  function renderCompareView(enrichedList) {
     const table = document.getElementById('compareTable');
-    const selected = getEnrichedBikes().filter(({ bike }) => state.compareIds.includes(bike.id));
+    const source = enrichedList || getEnrichedBikes();
+    const selected = source.filter(({ bike }) => state.compareIds.includes(bike.id));
 
     document.getElementById('countCompareBikes').textContent = String(selected.length);
     document.getElementById('compareSelectionInfo').textContent = `已勾選 ${selected.length} 台納入比較`;
@@ -642,7 +707,6 @@
     const bestFuel = Math.max(...selected.map((x) => Number(x.bike.fuelEconomy.avgKmL) || 0));
     const bestMaint = Math.max(...selected.map((x) => Number(x.bike.scores.maintenance) || 0));
     const hl = (cond) => (state.highlightBest && cond ? 'cell-best' : '');
-
     const colSpan = selected.length + 1;
 
     const thead = `
@@ -712,7 +776,7 @@
             <td class="${hl(ev.loan.monthlyPayment === bestMonthly)} num">
               <span class="cell-main" style="color:${isOver ? 'var(--accent-redline)' : 'var(--tone-ok)'}">${fmtMoney(ev.loan.monthlyPayment)}／月</span>
               <span class="cell-sub">試算車價 ${fmtMoney(ev.loan.price)} · 頭期 ${fmtMoney(ev.loan.downPayment)} · ${ev.loan.termMonths} 期 (${ev.loan.annualRate}%)</span>
-              <span class="cell-sub">${isOver ? `壓至 ${fmtMoney(state.loanConfig.targetMonthlyMax)} 需頭期 ${fmtMoney(ev.loan.minDownForTargetMax)}` : '符合每月目標預算'}</span>
+              <span class="cell-sub">${isOver ? `壓至 ${fmtMoney(ev.loan.targetMax)} 需頭期 ${fmtMoney(ev.loan.minDownForTargetMax)}` : '符合每月目標預算'}</span>
             </td>`;
           })
           .join('')}
@@ -729,7 +793,6 @@
           )
           .join('')}
       </tr>`,
-
       `<tr class="section-divider-row"><th colspan="${colSpan}">通勤適合度、動力、聲浪與油耗</th></tr>`,
       `<tr>
         <th>日常通勤適合度<br><small style="font-weight:400">單趟 ${state.userProfile.oneWayKmMin}–${state.userProfile.oneWayKmMax} km</small></th>
@@ -784,7 +847,6 @@
           )
           .join('')}
       </tr>`,
-
       `<tr class="section-divider-row"><th colspan="${colSpan}">維修成本、高里程與召回／ECU 風險</th></tr>`,
       `<tr>
         <th>維修與保養成本</th>
@@ -823,7 +885,6 @@
           )
           .join('')}
       </tr>`,
-
       `<tr class="section-divider-row"><th colspan="${colSpan}">優缺點與資料更新紀錄</th></tr>`,
       `<tr>
         <th>主要優點</th>
@@ -864,19 +925,20 @@
     const thead = `
       <thead>
         <tr>
-          <th>車款（基準行情中位數）</th>
+          <th>車款（依各情境車價基準）</th>
           ${state.scenarios
-            .map(
-              (s) => `
-            <th>
-              <div>${esc(s.name)}</div>
-              <span class="field-hint num">頭期 ${fmtWan(s.config.downPayment)} · ${s.config.annualRate}% · ${s.config.termMonths}期 · 目標 ≤ ${fmtMoney(s.config.targetMonthlyMax)}</span>
-              <div style="margin-top:6px">
-                <button type="button" class="btn btn-secondary btn-sm" data-scenario-id="${esc(s.id)}">套用此情境</button>
-              </div>
-            </th>
-          `
-            )
+            .map((s) => {
+              const modeText = PRICE_MODE_SHORT[s.config.priceMode] || '中位數';
+              return `
+                <th>
+                  <div>${esc(s.name)}</div>
+                  <span class="field-hint num">車價${esc(modeText)} · 頭期 ${fmtWan(s.config.downPayment)} · ${s.config.annualRate}% · ${s.config.termMonths}期 · 目標 ≤ ${fmtMoney(s.config.targetMonthlyMax)}</span>
+                  <div style="margin-top:6px">
+                    <button type="button" class="btn btn-secondary btn-sm" data-scenario-id="${esc(s.id)}">套用此情境</button>
+                  </div>
+                </th>
+              `;
+            })
             .join('')}
         </tr>
       </thead>
@@ -886,9 +948,8 @@
       .map((bike) => {
         const cells = state.scenarios
           .map((s) => {
-            const price = CALC.getBikePrice(bike, s.config);
             const loan = CALC.calculateLoan({
-              price,
+              price: CALC.getBikePrice(bike, s.config),
               downPayment: s.config.downPayment,
               annualRate: s.config.annualRate,
               termMonths: s.config.termMonths,
@@ -899,11 +960,11 @@
             return `
               <td class="${!isOver ? 'cell-best' : ''} num">
                 <span class="cell-main" style="color:${isOver ? 'var(--accent-redline)' : 'var(--tone-ok)'}">${fmtMoney(loan.monthlyPayment)}／月</span>
-                <span class="cell-sub">車價 ${fmtWan(loan.price)} · 總利息 ${fmtMoney(loan.totalInterest)}</span>
+                <span class="cell-sub">試算價 ${fmtWan(loan.price)} · 總利息 ${fmtMoney(loan.totalInterest)}</span>
                 <div class="cell-tags">
                   ${
                     isOver
-                      ? `<span class="status-tag tone-danger">超支 +${fmtMoney(loan.monthlyPayment - s.config.targetMonthlyMax)}</span>`
+                      ? `<span class="status-tag tone-danger">超支 +${fmtMoney(loan.monthlyPayment - loan.targetMax)}</span>`
                       : '<span class="status-tag tone-verified">符合預算</span>'
                   }
                 </div>
@@ -927,7 +988,17 @@
     table.innerHTML = `${thead}<tbody>${tbodyRows}</tbody>`;
   }
 
-  function renderViewTabs() {
+  function renderActiveViewOnly(enrichedList) {
+    const enriched = enrichedList || getEnrichedBikes();
+    const filtered = getFilteredAndSorted(enriched);
+
+    // 無論在哪個分頁，都維持分頁數字與勾選提示即時正確
+    document.getElementById('countVisibleBikes').textContent = String(filtered.length);
+    const compareCount = state.bikes.filter((b) => state.compareIds.includes(b.id)).length;
+    document.getElementById('countCompareBikes').textContent = String(compareCount);
+    document.getElementById('compareSelectionInfo').textContent = `已勾選 ${compareCount} 台納入比較`;
+    document.getElementById('countScenarios').textContent = String(state.scenarios.length);
+
     document.querySelectorAll('.view-tab').forEach((tab) => {
       const active = tab.dataset.view === state.activeView;
       tab.classList.toggle('active', active);
@@ -937,112 +1008,50 @@
     document.getElementById('viewRanking').hidden = state.activeView !== 'ranking';
     document.getElementById('viewCompare').hidden = state.activeView !== 'compare';
     document.getElementById('viewScenarios').hidden = state.activeView !== 'scenarios';
+
+    if (state.activeView === 'ranking') {
+      renderRankingView(filtered);
+    } else if (state.activeView === 'compare') {
+      renderCompareView(enriched);
+    } else if (state.activeView === 'scenarios') {
+      renderScenarioMatrix();
+    }
   }
 
   function renderAll() {
+    const enriched = getEnrichedBikes();
     renderProfileStrip();
-    renderLoanControls();
+    renderLoanControls(enriched);
     renderFiltersAndWeights();
-    const filtered = getFilteredAndSorted();
-    renderRankingView(filtered);
-    renderCompareView();
-    renderScenarioMatrix();
-    renderViewTabs();
+    renderActiveViewOnly(enriched);
   }
 
-  // ---------- 抽屜控制：新增／編輯車款 ----------
+  // ---------- 抽屜控制：新增／編輯車款（資料驅動對應） ----------
 
   function openBikeDrawer(bikeId = null) {
     const drawer = document.getElementById('bikeDrawer');
     const backdrop = document.getElementById('bikeDrawerBackdrop');
     const deleteBtn = document.getElementById('btnDeleteBike');
     const titleEl = document.getElementById('bikeDrawerTitle');
-    const today = new Date().toISOString().slice(0, 10);
-
+    const today = localDateStr();
     const existing = bikeId ? state.bikes.find((b) => b.id === bikeId) : null;
 
-    if (existing) {
-      titleEl.textContent = `編輯車款：${existing.brand} ${existing.model}`;
-      deleteBtn.hidden = false;
-      document.getElementById('fBikeId').value = existing.id;
-      document.getElementById('fBrand').value = existing.brand || '';
-      document.getElementById('fModel').value = existing.model || '';
-      document.getElementById('fGeneration').value = existing.generation || '';
-      document.getElementById('fBodyStyle').value = existing.bodyStyle || '街車';
-      document.getElementById('fCondition').value = existing.condition || 'used';
-      document.getElementById('fSpecsStatus').value = existing.specsStatus || 'pending';
-      document.getElementById('fCylinders').value = String(existing.cylinders || 4);
-      document.getElementById('fCylinderLabel').value = existing.cylinderLabel || '';
-      document.getElementById('fDisplacement').value = existing.displacementCc || '';
-      document.getElementById('fWetWeight').value = existing.wetWeightKg || '';
-      document.getElementById('fSeatHeight').value = existing.seatHeightMm || '';
-      document.getElementById('fTankLiters').value = existing.tankLiters || '';
-      document.getElementById('fHorsepower').value = existing.horsepowerText || '';
-      document.getElementById('fTorque').value = existing.torqueText || '';
+    if (!existing) document.getElementById('bikeForm').reset();
+    titleEl.textContent = existing ? `編輯車款：${existing.brand} ${existing.model}` : '新增自訂車款';
+    deleteBtn.hidden = !existing;
 
-      document.getElementById('fPriceLow').value = existing.priceRange.low;
-      document.getElementById('fPriceMid').value = existing.priceRange.mid;
-      document.getElementById('fPriceHigh').value = existing.priceRange.high;
-      document.getElementById('fPriceStatus').value = existing.priceRange.status || 'market_est';
-      document.getElementById('fPriceNote').value = existing.priceRange.note || '';
-
-      document.getElementById('fFuelMin').value = existing.fuelEconomy.minKmL || '';
-      document.getElementById('fFuelAvg').value = existing.fuelEconomy.avgKmL || '';
-      document.getElementById('fFuelMax').value = existing.fuelEconomy.maxKmL || '';
-      document.getElementById('fFuelStatus').value = existing.fuelEconomy.status || 'market_est';
-      document.getElementById('fFuelNote').value = existing.fuelEconomy.note || '';
-
-      document.getElementById('fScoreCommute').value = existing.scores.commute;
-      document.getElementById('fScorePower').value = existing.scores.power;
-      document.getElementById('fScoreSound').value = existing.scores.sound;
-      document.getElementById('fScoreMaint').value = existing.scores.maintenance;
-      document.getElementById('fScoreCp').value = existing.scores.valueCp;
-
-      document.getElementById('fCommuteNote').value = existing.commuteNote || '';
-      document.getElementById('fSoundNote').value = existing.soundNote || '';
-      document.getElementById('fMaintStatus').value = existing.maintenanceStatus || 'market_est';
-      document.getElementById('fMaintNote').value = existing.maintenanceNote || '';
-      document.getElementById('fUpdatedAt').value = existing.updatedAt || today;
-
-      document.getElementById('fHmLevel').value = existing.risks.highMileageLevel || 'medium';
-      document.getElementById('fHmStatus').value = existing.risks.highMileageStatus || 'market_est';
-      document.getElementById('fHmNote').value = existing.risks.highMileageNote || '';
-
-      document.getElementById('fEcuLevel').value = existing.risks.recallEcuLevel || 'medium';
-      document.getElementById('fEcuStatus').value = existing.risks.recallEcuStatus || 'pending';
-      document.getElementById('fEcuNote').value = existing.risks.recallEcuNote || '';
-
-      document.getElementById('fPros').value = (existing.pros || []).join('\n');
-      document.getElementById('fCons').value = (existing.cons || []).join('\n');
-      document.getElementById('fSourceNote').value = existing.sourceNote || '';
-    } else {
-      titleEl.textContent = '新增自訂車款';
-      deleteBtn.hidden = true;
-      document.getElementById('bikeForm').reset();
-      document.getElementById('fBikeId').value = '';
-      document.getElementById('fBodyStyle').value = '街車';
-      document.getElementById('fCondition').value = 'used';
-      document.getElementById('fSpecsStatus').value = 'pending';
-      document.getElementById('fPriceStatus').value = 'pending';
-      document.getElementById('fFuelStatus').value = 'pending';
-      document.getElementById('fMaintStatus').value = 'pending';
-      document.getElementById('fHmStatus').value = 'pending';
-      document.getElementById('fEcuStatus').value = 'pending';
-      document.getElementById('fCylinders').value = '4';
-      document.getElementById('fCylinderLabel').value = '並列四缸';
-      document.getElementById('fPriceLow').value = '180000';
-      document.getElementById('fPriceMid').value = '220000';
-      document.getElementById('fPriceHigh').value = '260000';
-      document.getElementById('fFuelMin').value = '15';
-      document.getElementById('fFuelAvg').value = '18';
-      document.getElementById('fFuelMax').value = '21';
-      document.getElementById('fScoreCommute').value = '7.5';
-      document.getElementById('fScorePower').value = '8.0';
-      document.getElementById('fScoreSound').value = '8.0';
-      document.getElementById('fScoreMaint').value = '7.5';
-      document.getElementById('fScoreCp').value = '8.0';
-      document.getElementById('fUpdatedAt').value = today;
-    }
+    BIKE_FORM_FIELDS.forEach(({ id, path, type, defaultVal }) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const rawVal = existing ? getByPath(existing, path) : defaultVal;
+      if (type === 'lines') {
+        el.value = Array.isArray(rawVal) ? rawVal.join('\n') : '';
+      } else if (type === 'date') {
+        el.value = rawVal || today;
+      } else {
+        el.value = rawVal == null ? '' : String(rawVal);
+      }
+    });
 
     backdrop.hidden = false;
     drawer.setAttribute('aria-hidden', 'false');
@@ -1058,76 +1067,37 @@
 
   function handleBikeFormSubmit(e) {
     e.preventDefault();
-    const idVal = document.getElementById('fBikeId').value.trim();
-    const brand = document.getElementById('fBrand').value.trim();
-    const model = document.getElementById('fModel').value.trim();
-    if (!brand || !model) {
+    const raw = {};
+    BIKE_FORM_FIELDS.forEach(({ id, path, type }) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (type === 'lines') {
+        setByPath(
+          raw,
+          path,
+          el.value
+            .split(/\r?\n/)
+            .map((s) => s.trim())
+            .filter(Boolean)
+        );
+      } else if (type === 'number') {
+        const trimmed = el.value.trim();
+        if (trimmed !== '') setByPath(raw, path, Number(trimmed));
+      } else {
+        setByPath(raw, path, el.value.trim());
+      }
+    });
+
+    if (!raw.brand || !raw.model) {
       showToast('請填寫廠牌與車款名稱', true);
       return;
     }
 
-    const priceLow = Math.max(0, Number(document.getElementById('fPriceLow').value) || 0);
-    const priceMid = Math.max(0, Number(document.getElementById('fPriceMid').value) || 0);
-    const priceHigh = Math.max(priceMid, Number(document.getElementById('fPriceHigh').value) || 0);
+    if (!raw.id) raw.id = 'bike-' + Date.now().toString(36);
+    if (!raw.updatedAt) raw.updatedAt = localDateStr();
+    if (!raw.sourceNote) raw.sourceNote = '個人手動新增／更新';
 
-    const cyl = Number(document.getElementById('fCylinders').value) || 4;
-    const defaultCylLabel = { 1: '單缸', 2: '並列雙缸', 3: '並列三缸', 4: '並列四缸' }[cyl] || `${cyl} 缸`;
-
-    const bikeRecord = {
-      id: idVal || 'bike-' + Date.now().toString(36),
-      brand,
-      model,
-      generation: document.getElementById('fGeneration').value.trim() || '年份待補',
-      bodyStyle: document.getElementById('fBodyStyle').value.trim() || '街車',
-      condition: document.getElementById('fCondition').value,
-      displacementCc: Number(document.getElementById('fDisplacement').value) || 650,
-      cylinders: cyl,
-      cylinderLabel: document.getElementById('fCylinderLabel').value.trim() || defaultCylLabel,
-      horsepowerText: document.getElementById('fHorsepower').value.trim() || '待確認',
-      torqueText: document.getElementById('fTorque').value.trim() || '待確認',
-      wetWeightKg: Number(document.getElementById('fWetWeight').value) || 200,
-      seatHeightMm: Number(document.getElementById('fSeatHeight').value) || 810,
-      tankLiters: Number(document.getElementById('fTankLiters').value) || 15,
-      priceRange: {
-        low: Math.min(priceLow, priceMid),
-        mid: priceMid,
-        high: priceHigh,
-        status: document.getElementById('fPriceStatus').value,
-        note: document.getElementById('fPriceNote').value.trim() || '尚未填寫行情備註，待實車核對。'
-      },
-      specsStatus: document.getElementById('fSpecsStatus').value,
-      fuelEconomy: {
-        minKmL: Number(document.getElementById('fFuelMin').value) || 15,
-        avgKmL: Number(document.getElementById('fFuelAvg').value) || 18,
-        maxKmL: Number(document.getElementById('fFuelMax').value) || 20,
-        status: document.getElementById('fFuelStatus').value,
-        note: document.getElementById('fFuelNote').value.trim() || '待實車驗證油耗。'
-      },
-      scores: {
-        commute: clampScore(document.getElementById('fScoreCommute').value),
-        power: clampScore(document.getElementById('fScorePower').value),
-        sound: clampScore(document.getElementById('fScoreSound').value),
-        maintenance: clampScore(document.getElementById('fScoreMaint').value),
-        valueCp: clampScore(document.getElementById('fScoreCp').value)
-      },
-      risks: {
-        highMileageLevel: document.getElementById('fHmLevel').value,
-        highMileageNote: document.getElementById('fHmNote').value.trim() || '待補高里程檢查重點。',
-        highMileageStatus: document.getElementById('fHmStatus').value,
-        recallEcuLevel: document.getElementById('fEcuLevel').value,
-        recallEcuNote: document.getElementById('fEcuNote').value.trim() || '看車前請查核 VIN 原廠召回與 ECU 狀態。',
-        recallEcuStatus: document.getElementById('fEcuStatus').value
-      },
-      maintenanceNote: document.getElementById('fMaintNote').value.trim() || '待補保養與耗材費用紀錄。',
-      maintenanceStatus: document.getElementById('fMaintStatus').value,
-      commuteNote: document.getElementById('fCommuteNote').value.trim() || '待補騎姿與日常通勤感受。',
-      soundNote: document.getElementById('fSoundNote').value.trim() || '待補排氣與進氣聲浪感受。',
-      pros: splitLines(document.getElementById('fPros').value),
-      cons: splitLines(document.getElementById('fCons').value),
-      updatedAt: document.getElementById('fUpdatedAt').value || new Date().toISOString().slice(0, 10),
-      sourceNote: document.getElementById('fSourceNote').value.trim() || '個人手動新增／更新'
-    };
-
+    const bikeRecord = CALC.normalizeBike(raw, state.bikes.length);
     const existingIdx = state.bikes.findIndex((b) => b.id === bikeRecord.id);
     if (existingIdx >= 0) {
       state.bikes[existingIdx] = bikeRecord;
@@ -1144,20 +1114,6 @@
     renderAll();
   }
 
-  function clampScore(v) {
-    const n = Number(v);
-    if (!Number.isFinite(n)) return 7;
-    return Math.min(10, Math.max(1, Number(n.toFixed(1))));
-  }
-
-  function splitLines(text) {
-    const lines = String(text || '')
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return lines.length > 0 ? lines : ['待補充'];
-  }
-
   // ---------- 抽屜控制：個人偏好 ----------
 
   function openProfileDrawer() {
@@ -1169,10 +1125,9 @@
     document.getElementById('pFuelPrice').value = p.fuelPricePerLiter;
 
     const cylSet = new Set(p.preferredCylinders || []);
-    document.getElementById('pCyl3').checked = cylSet.has(3);
-    document.getElementById('pCyl4').checked = cylSet.has(4);
-    document.getElementById('pCyl2').checked = cylSet.has(2);
-    document.getElementById('pCyl1').checked = cylSet.has(1);
+    [3, 4, 2, 1].forEach((c) => {
+      document.getElementById('pCyl' + c).checked = cylSet.has(c);
+    });
     document.getElementById('pPreferUsed').checked = Boolean(p.preferUsed);
 
     document.getElementById('profileDrawerBackdrop').hidden = false;
@@ -1202,6 +1157,21 @@
     renderAll();
   }
 
+  function commitTargetBounds() {
+    const minEl = document.getElementById('inputTargetMin');
+    const maxEl = document.getElementById('inputTargetMax');
+    const rawMin = minEl.value.trim() === '' ? 0 : Number(minEl.value);
+    const rawMax = maxEl.value.trim() === '' ? 5000 : Number(maxEl.value);
+    const normalized = CALC.normalizeTargetRange(rawMin, Math.max(500, rawMax));
+    state.loanConfig.targetMonthlyMin = normalized.targetMin;
+    state.loanConfig.targetMonthlyMax = normalized.targetMax;
+    minEl.value = String(normalized.targetMin);
+    maxEl.value = String(normalized.targetMax);
+    state.activeScenarioId = null;
+    saveState();
+    renderAll();
+  }
+
   // ---------- 事件綁定 ----------
 
   function bindEvents() {
@@ -1226,29 +1196,39 @@
     });
 
     document.getElementById('inputCustomPrice').addEventListener('input', (e) => {
+      if (e.target.value.trim() === '') return;
       state.loanConfig.customPrice = Math.max(0, Number(e.target.value) || 0);
       state.activeScenarioId = null;
-      saveState();
+      scheduleSave();
       renderAll();
     });
+    document.getElementById('inputCustomPrice').addEventListener('change', saveState);
 
-    const syncDown = (val) => {
+    const syncDown = (val, immediate = false) => {
+      if (String(val).trim() === '') return;
       state.loanConfig.downPayment = Math.max(0, Number(val) || 0);
       state.activeScenarioId = null;
-      saveState();
+      if (immediate) saveState();
+      else scheduleSave();
       renderAll();
     };
     document.getElementById('inputDownPayment').addEventListener('input', (e) => syncDown(e.target.value));
+    document.getElementById('inputDownPayment').addEventListener('change', (e) => syncDown(e.target.value, true));
     document.getElementById('rangeDownPayment').addEventListener('input', (e) => syncDown(e.target.value));
+    document.getElementById('rangeDownPayment').addEventListener('change', (e) => syncDown(e.target.value, true));
 
-    const syncRate = (val) => {
+    const syncRate = (val, immediate = false) => {
+      if (String(val).trim() === '') return;
       state.loanConfig.annualRate = Math.max(0, Math.min(30, Number(val) || 0));
       state.activeScenarioId = null;
-      saveState();
+      if (immediate) saveState();
+      else scheduleSave();
       renderAll();
     };
     document.getElementById('inputAnnualRate').addEventListener('input', (e) => syncRate(e.target.value));
+    document.getElementById('inputAnnualRate').addEventListener('change', (e) => syncRate(e.target.value, true));
     document.getElementById('rangeAnnualRate').addEventListener('input', (e) => syncRate(e.target.value));
+    document.getElementById('rangeAnnualRate').addEventListener('change', (e) => syncRate(e.target.value, true));
 
     document.getElementById('selectTermMonths').addEventListener('change', (e) => {
       state.loanConfig.termMonths = Number(e.target.value) || 48;
@@ -1257,19 +1237,26 @@
       renderAll();
     });
 
+    // 目標區間輸入：打字中不亂強制夾成 500；離開欄位或確認時自動保證 下限 <= 上限
     document.getElementById('inputTargetMin').addEventListener('input', (e) => {
-      state.loanConfig.targetMonthlyMin = Math.max(0, Number(e.target.value) || 0);
+      const n = Number(e.target.value);
+      if (e.target.value.trim() === '' || !Number.isFinite(n) || n < 0) return;
+      state.loanConfig.targetMonthlyMin = Math.round(n);
       state.activeScenarioId = null;
-      saveState();
+      scheduleSave();
       renderAll();
     });
+    document.getElementById('inputTargetMin').addEventListener('change', commitTargetBounds);
 
     document.getElementById('inputTargetMax').addEventListener('input', (e) => {
-      state.loanConfig.targetMonthlyMax = Math.max(500, Number(e.target.value) || 5000);
+      const n = Number(e.target.value);
+      if (e.target.value.trim() === '' || !Number.isFinite(n) || n < 500) return;
+      state.loanConfig.targetMonthlyMax = Math.round(n);
       state.activeScenarioId = null;
-      saveState();
+      scheduleSave();
       renderAll();
     });
+    document.getElementById('inputTargetMax').addEventListener('change', commitTargetBounds);
 
     // 儲存新預算情境
     document.getElementById('btnSaveScenario').addEventListener('click', () => {
@@ -1280,12 +1267,13 @@
         input.focus();
         return;
       }
+      const today = localDateStr();
       const newScenario = {
         id: 'scn-' + Date.now().toString(36),
         name,
-        note: `自訂儲存於 ${new Date().toISOString().slice(0, 10)}`,
-        createdAt: new Date().toISOString().slice(0, 10),
-        config: deepClone(state.loanConfig)
+        note: `自訂儲存於 ${today}`,
+        createdAt: today,
+        config: CALC.normalizeLoanConfig(state.loanConfig, DATA.DEFAULT_LOAN_CONFIG)
       };
       state.scenarios.push(newScenario);
       state.activeScenarioId = newScenario.id;
@@ -1295,12 +1283,27 @@
       showToast(`已儲存預算情境「${name}」`);
     });
 
-    // 情境點擊（事件委派，同時涵蓋情境列與交叉試算表）
+    // 統一事件委派（涵蓋一鍵達標頭期、情境套用／刪除、焦點切換、編輯與移出比較）
     document.addEventListener('click', (e) => {
+      const applyMinDownBtn = e.target.closest('#btnApplyMinDown');
+      if (applyMinDownBtn) {
+        const targetDown = Number(applyMinDownBtn.dataset.down) || 0;
+        state.loanConfig.downPayment = Math.ceil(targetDown / 1000) * 1000;
+        state.activeScenarioId = null;
+        saveState();
+        renderAll();
+        showToast(`已將頭期款調整為 ${fmtMoney(state.loanConfig.downPayment)}`);
+        return;
+      }
+
+      if (e.target.closest('[data-reset-filters]')) {
+        resetFilters();
+        return;
+      }
+
       const applyScenarioBtn = e.target.closest('[data-scenario-id]');
       if (applyScenarioBtn) {
-        const sid = applyScenarioBtn.dataset.scenarioId;
-        const found = state.scenarios.find((s) => s.id === sid);
+        const found = state.scenarios.find((s) => s.id === applyScenarioBtn.dataset.scenarioId);
         if (found) {
           state.loanConfig = deepClone(found.config);
           state.activeScenarioId = found.id;
@@ -1344,7 +1347,7 @@
         const bid = removeCompareBtn.dataset.removeCompare;
         state.compareIds = state.compareIds.filter((id) => id !== bid);
         saveState();
-        renderAll();
+        renderActiveViewOnly();
       }
     });
 
@@ -1359,27 +1362,27 @@
           state.compareIds = state.compareIds.filter((id) => id !== bid);
         }
         saveState();
-        renderCompareView();
+        renderActiveViewOnly();
       }
     });
 
     // 篩選器
     document.getElementById('inputSearch').addEventListener('input', (e) => {
       state.filters.search = e.target.value;
-      saveState();
-      renderRankingView(getFilteredAndSorted());
+      scheduleSave();
+      renderActiveViewOnly();
     });
 
     document.getElementById('selectSortBy').addEventListener('change', (e) => {
       state.filters.sortBy = e.target.value;
       saveState();
-      renderRankingView(getFilteredAndSorted());
+      renderActiveViewOnly();
     });
 
     document.getElementById('selectRiskFilter').addEventListener('change', (e) => {
       state.filters.riskFilter = e.target.value;
       saveState();
-      renderRankingView(getFilteredAndSorted());
+      renderActiveViewOnly();
     });
 
     document.getElementById('cylinderFilters').addEventListener('click', (e) => {
@@ -1388,40 +1391,35 @@
       state.filters.cylinder = pill.dataset.cyl;
       saveState();
       renderFiltersAndWeights();
-      renderRankingView(getFilteredAndSorted());
+      renderActiveViewOnly();
     });
 
     document.getElementById('chkUsedOnly').addEventListener('change', (e) => {
       state.filters.usedOnly = e.target.checked;
       saveState();
-      renderRankingView(getFilteredAndSorted());
+      renderActiveViewOnly();
     });
 
     document.getElementById('chkBudgetFitOnly').addEventListener('change', (e) => {
       state.filters.budgetFitOnly = e.target.checked;
       saveState();
-      renderRankingView(getFilteredAndSorted());
+      renderActiveViewOnly();
     });
 
     document.getElementById('btnResetFilters').addEventListener('click', resetFilters);
 
-    // 權重滑桿（事件委派）
-    document.getElementById('weightsSliders').addEventListener('input', (e) => {
+    // 權重滑桿
+    const updateWeights = (e, immediate = false) => {
       const key = e.target.dataset.weightKey;
       if (!key) return;
       state.userProfile.weights[key] = Number(e.target.value) || 0;
-      saveState();
-      // 更新百分比顯示不重建 slider DOM 以保持拖曳流暢
-      const totalW = Object.values(state.userProfile.weights).reduce((a, b) => a + (Number(b) || 0), 0) || 1;
-      document.querySelectorAll('#weightsSliders .weight-item').forEach((item) => {
-        const input = item.querySelector('input');
-        const labelVal = item.querySelector('strong');
-        const v = Number(state.userProfile.weights[input.dataset.weightKey]) || 0;
-        labelVal.textContent = Math.round((v / totalW) * 100) + '%';
-      });
-      renderRankingView(getFilteredAndSorted());
-      renderCompareView();
-    });
+      if (immediate) saveState();
+      else scheduleSave();
+      renderFiltersAndWeights();
+      renderActiveViewOnly();
+    };
+    document.getElementById('weightsSliders').addEventListener('input', (e) => updateWeights(e, false));
+    document.getElementById('weightsSliders').addEventListener('change', (e) => updateWeights(e, true));
 
     document.getElementById('btnResetWeights').addEventListener('click', () => {
       state.userProfile.weights = deepClone(DATA.DEFAULT_USER_PROFILE.weights);
@@ -1430,26 +1428,26 @@
       showToast('已恢復預設推薦權重');
     });
 
-    // 檢視分頁切換
+    // 檢視分頁切換（切到哪頁才渲染哪頁）
     document.querySelectorAll('.view-tab').forEach((tab) => {
       tab.addEventListener('click', () => {
         state.activeView = tab.dataset.view;
         saveState();
-        renderViewTabs();
+        renderActiveViewOnly();
       });
     });
 
     document.getElementById('btnSelectAllCompare').addEventListener('click', () => {
       state.compareIds = state.bikes.map((b) => b.id);
       saveState();
-      renderAll();
+      renderActiveViewOnly();
       showToast(`已將全部 ${state.bikes.length} 台車款納入比較`);
     });
 
     document.getElementById('chkHighlightBest').addEventListener('change', (e) => {
       state.highlightBest = e.target.checked;
       saveState();
-      renderCompareView();
+      renderActiveViewOnly();
     });
 
     // 車款抽屜事件
@@ -1512,7 +1510,7 @@
       showToast('已恢復預設通勤條件與偏好');
     });
 
-    // JSON 匯出／匯入／重設
+    // JSON 匯出／匯入（按鈕觸發、先驗證正規化再寫入）／重設
     document.getElementById('btnExportJson').addEventListener('click', () => {
       const payload = {
         exportedAt: new Date().toISOString(),
@@ -1526,7 +1524,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `moto-picker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `moto-picker-backup-${localDateStr()}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -1534,27 +1532,32 @@
       showToast('已匯出車款、偏好與預算情境 JSON');
     });
 
+    document.getElementById('btnImportJson').addEventListener('click', () => {
+      document.getElementById('inputImportJson').click();
+    });
+
     document.getElementById('inputImportJson').addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
+        const previousSnapshot = deepClone(state);
         try {
           const parsed = JSON.parse(String(reader.result || ''));
-          if (!parsed || !Array.isArray(parsed.bikes) || parsed.bikes.length === 0) {
-            throw new Error('JSON 內缺少有效的 bikes 陣列');
-          }
-          state.bikes = parsed.bikes;
-          if (parsed.userProfile) state.userProfile = { ...state.userProfile, ...parsed.userProfile };
-          if (parsed.loanConfig) state.loanConfig = { ...state.loanConfig, ...parsed.loanConfig };
-          if (Array.isArray(parsed.scenarios)) state.scenarios = parsed.scenarios;
-          state.focusBikeId = state.bikes[0].id;
-          state.compareIds = state.bikes.map((b) => b.id);
-          saveState();
+          const normalized = CALC.normalizeImportPayload(parsed, createDefaultState());
+          state = {
+            ...state,
+            ...normalized,
+            activeScenarioId: null,
+            focusBikeId: normalized.bikes[0].id,
+            compareIds: normalized.bikes.map((b) => b.id)
+          };
           renderAll();
+          saveState();
           showToast(`已成功匯入 ${state.bikes.length} 台車款與設定`);
         } catch (err) {
-          showToast('匯入失敗：JSON 格式無效（' + err.message + '）', true);
+          state = previousSnapshot;
+          showToast('匯入失敗：' + err.message, true);
         }
         e.target.value = '';
       };

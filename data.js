@@ -16,25 +16,21 @@
 
   const VERIFICATION_META = {
     official: {
-      label: '官方規格',
       shortLabel: '已確認規格',
       tone: 'verified',
       description: '依據原廠或台灣總代理公開規格表整理（各年式細微差異仍建議核對行照／規格書）。'
     },
     recall_verified: {
-      label: '已查證召回',
       shortLabel: '查證公告',
       tone: 'info',
       description: '依據原廠／台灣交通部車安網公開召回資訊整理，實車是否已完成回廠仍需以 VIN 查詢。'
     },
     market_est: {
-      label: '市場參考估計',
       shortLabel: '市場估計',
       tone: 'estimate',
       description: '依台灣中古車源與車友實測整理的參考範圍，非確定行情或保固數據，請依實車議價更新。'
     },
     pending: {
-      label: '待實車確認',
       shortLabel: '待確認',
       tone: 'pending',
       description: '尚未驗證或個人自訂暫填資料，看車或詢價後請直接點選編輯更新。'
@@ -53,8 +49,6 @@
     preferredBodyStyle: '街車',
     preferredCylinders: [3, 4],
     preferUsed: true,
-    targetMonthlyMin: 3000,
-    targetMonthlyMax: 5000,
     weights: {
       commute: 24,      // 日常通勤適合度（單趟 25–50km）
       valueBudget: 24,  // CP 值與每月 3,000–5,000 負擔達成度

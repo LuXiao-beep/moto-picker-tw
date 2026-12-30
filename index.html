@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <!-- 頂部儀表工具列：保留個人選車條件與全域動作 -->
@@ -38,10 +38,10 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           匯出 JSON
         </button>
-        <label class="btn btn-ghost-dark file-trigger" for="inputImportJson">
+        <button type="button" class="btn btn-ghost-dark" id="btnImportJson">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           匯入
-        </label>
+        </button>
         <input type="file" id="inputImportJson" accept=".json,application/json" hidden>
         <button type="button" class="btn btn-primary" id="btnAddBike">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -262,14 +262,14 @@
     </nav>
 
     <!-- 檢視一：推薦排序總覽 -->
-    <section id="viewRanking" class="view-section active" aria-label="車款推薦排序">
+    <section id="viewRanking" aria-label="車款推薦排序">
       <div id="rankingList" class="ranking-list">
         <!-- JS 渲染排序後車款列表 -->
       </div>
     </section>
 
     <!-- 檢視二：深度比較表 -->
-    <section id="viewCompare" class="view-section" aria-label="車款並排比較表" hidden>
+    <section id="viewCompare" aria-label="車款並排比較表" hidden>
       <div class="table-toolbar">
         <p class="table-note">表頭可快速移除單車或點「編輯」修改行情與實車確認紀錄；首欄左右捲動時會自動固定。</p>
         <label class="check-item">
@@ -285,7 +285,7 @@
     </section>
 
     <!-- 檢視三：多預算情境交叉比較 -->
-    <section id="viewScenarios" class="view-section" aria-label="預算情境交叉試算" hidden>
+    <section id="viewScenarios" aria-label="預算情境交叉試算" hidden>
       <div class="table-toolbar">
         <p class="table-note">一次對照你儲存的所有預算情境套用到各車款的「每月車貸／總利息／達標狀態」，快速看出哪台車最穩健。</p>
       </div>
@@ -651,8 +651,8 @@
   <!-- 輕量操作回饋通知 -->
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
-  <script defer src="data.js?v=2"></script>
-  <script defer src="calc.js?v=2"></script>
-  <script defer src="app.js?v=2"></script>
+  <script defer src="data.js?v=3"></script>
+  <script defer src="calc.js?v=3"></script>
+  <script defer src="app.js?v=3"></script>
 </body>
 </html>

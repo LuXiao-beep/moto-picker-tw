@@ -85,19 +85,13 @@ textarea {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible,
-label.file-trigger:focus-visible {
+textarea:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
 
-.num,
-.mono-num {
+.num {
   font-variant-numeric: tabular-nums;
-}
-
-.mono-num {
-  font-family: var(--font-mono);
 }
 
 .container {
