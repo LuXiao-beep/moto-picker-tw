@@ -9,8 +9,30 @@ $dataJs = Get-Content -LiteralPath (Join-Path $root 'data.js') -Raw -Encoding UT
 $calcJs = Get-Content -LiteralPath (Join-Path $root 'calc.js') -Raw -Encoding UTF8
 $appJs = Get-Content -LiteralPath (Join-Path $root 'app.js') -Raw -Encoding UTF8
 
+# 將預設車款參考圖 (./assets/bikes/*) 轉成 Base64 Data URL，確保單檔 HTML 離線也能完整顯示圖片
+$inlinedDataJs = [regex]::Replace(
+  $dataJs,
+  "'(\./assets/bikes/([a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp)))'",
+  [System.Text.RegularExpressions.MatchEvaluator]{
+    param($m)
+    $relFile = $m.Groups[2].Value
+    $imgPath = Join-Path $root (Join-Path 'assets\bikes' $relFile)
+    if (-not (Test-Path -LiteralPath $imgPath)) {
+      throw "Missing bike asset for standalone build: $imgPath"
+    }
+    $ext = [System.IO.Path]::GetExtension($relFile).ToLowerInvariant()
+    $mime = switch ($ext) {
+      '.png'  { 'image/png' }
+      '.webp' { 'image/webp' }
+      default { 'image/jpeg' }
+    }
+    $b64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($imgPath))
+    "'data:$mime;base64,$b64'"
+  }
+)
+
 # 防止 inline script 內容意外出現 </script>
-$safeScripts = ($dataJs + "`n`n" + $calcJs + "`n`n" + $appJs) -replace '</script>', '<\/script>'
+$safeScripts = ($inlinedDataJs + "`n`n" + $calcJs + "`n`n" + $appJs) -replace '</script>', '<\/script>'
 
 $bundled = [regex]::Replace(
   $html,

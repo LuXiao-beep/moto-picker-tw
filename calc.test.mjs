@@ -201,21 +201,61 @@ const CALC = require('./calc.js');
   assert.throws(() => CALC.normalizeImportPayload({ bikes: [{ foo: 'bar' }] }, defaults));
 }
 
-// 8. 預設 5 款車與單檔打包同步驗證（避免修改原始碼後忘記重跑 build-standalone.ps1）
+// 8. 預設 5 款車（含實體參考圖）、圖片網址過濾與單檔打包同步驗證
 {
   assert.equal(DATA.DEFAULT_BIKES.length, 5);
   for (const bike of DATA.DEFAULT_BIKES) {
     assert.equal(bike.priceRange.status, 'market_est');
+    assert.ok(bike.imageUrl && bike.imageUrl.startsWith('./assets/bikes/'), `Missing local photo for ${bike.id}`);
+    const assetPath = path.join(__dirname, bike.imageUrl.replace(/^\.\//, ''));
+    assert.ok(fs.existsSync(assetPath), `Missing image asset on disk: ${assetPath}`);
     const scored = CALC.scoreBike(bike, DATA.DEFAULT_LOAN_CONFIG, DATA.DEFAULT_USER_PROFILE);
     assert.ok(scored.totalScore >= 0 && scored.totalScore <= 100);
   }
 
+  // 圖片網址消毒：允許 ./assets/bikes/*、https/http、安全點陣 data:image/*；擋掉 XSS 與路徑穿越
+  assert.equal(CALC.sanitizeImageUrl('./assets/bikes/mt09-gen4.jpg'), './assets/bikes/mt09-gen4.jpg');
+  assert.equal(CALC.sanitizeImageUrl('https://example.com/bike.jpg'), 'https://example.com/bike.jpg');
+  assert.equal(CALC.sanitizeImageUrl('data:image/jpeg;base64,/9j/4AAQ'), 'data:image/jpeg;base64,/9j/4AAQ');
+  assert.equal(CALC.sanitizeImageUrl('javascript:alert(1)'), '');
+  assert.equal(CALC.sanitizeImageUrl('data:image/svg+xml;base64,PHN2Zz4='), '');
+  assert.equal(CALC.sanitizeImageUrl('./assets/bikes/../../secret.jpg'), '');
+
+  // 舊版 localStorage（無 imageUrl 欄位）自動補回預設車圖；使用者主動清空 ("") 則維持空白
+  const migrated = CALC.normalizeImportPayload(
+    {
+      bikes: [
+        { id: 'mt09-gen4', brand: 'Yamaha', model: 'MT-09 四代' },
+        { id: 'kawasaki-z900', brand: 'Kawasaki', model: 'Z900', imageUrl: '' }
+      ]
+    },
+    {
+      bikes: DATA.DEFAULT_BIKES,
+      userProfile: DATA.DEFAULT_USER_PROFILE,
+      loanConfig: DATA.DEFAULT_LOAN_CONFIG,
+      scenarios: DATA.DEFAULT_SCENARIOS
+    }
+  );
+  assert.equal(migrated.bikes[0].imageUrl, './assets/bikes/mt09-gen4.jpg');
+  assert.equal(migrated.bikes[1].imageUrl, '');
+
   const readUtf8 = (name) => fs.readFileSync(path.join(__dirname, name), 'utf8');
+  const inlinedDataJs = readUtf8('data.js').replace(
+    /'(\.\/assets\/bikes\/([a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp)))'/g,
+    (_, _relPath, fileName) => {
+      const imgPath = path.join(__dirname, 'assets', 'bikes', fileName);
+      assert.ok(fs.existsSync(imgPath), `Missing bike asset: ${imgPath}`);
+      const ext = path.extname(fileName).toLowerCase();
+      const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+      const b64 = fs.readFileSync(imgPath).toString('base64');
+      return `'data:${mime};base64,${b64}'`;
+    }
+  );
   const expectedStandalone = readUtf8('index.html')
     .replace(/<link rel="stylesheet" href="styles\.css(?:\?[^"]*)?">/, () => `<style>\n${readUtf8('styles.css')}\n</style>`)
     .replace(
       /  <script defer src="data\.js(?:\?[^"]*)?"><\/script>\r?\n  <script defer src="calc\.js(?:\?[^"]*)?"><\/script>\r?\n  <script defer src="app\.js(?:\?[^"]*)?"><\/script>/,
-      () => `  <script>\n${`${readUtf8('data.js')}\n\n${readUtf8('calc.js')}\n\n${readUtf8('app.js')}`.replace(/<\/script>/g, '<\\/script>')}\n  </script>`
+      () => `  <script>\n${`${inlinedDataJs}\n\n${readUtf8('calc.js')}\n\n${readUtf8('app.js')}`.replace(/<\/script>/g, '<\\/script>')}\n  </script>`
     );
   const actualStandalone = readUtf8('moto-picker-standalone.html');
   assert.equal(

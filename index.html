@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <!-- 頂部儀表工具列：保留個人選車條件與全域動作 -->
@@ -260,6 +260,16 @@
         </button>
       </div>
       <div class="tabs-right">
+        <div class="layout-switch" id="rankingLayoutSwitch" role="group" aria-label="排序版面切換">
+          <button type="button" class="layout-btn active" data-layout="grid" aria-pressed="true" title="卡片圖鑑檢視">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            卡片圖鑑
+          </button>
+          <button type="button" class="layout-btn" data-layout="list" aria-pressed="false" title="詳細列表檢視">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            詳細列表
+          </button>
+        </div>
         <span class="compare-hint" id="compareSelectionInfo">已勾選 5 台納入比較</span>
         <button type="button" class="btn btn-subtle" id="btnSelectAllCompare">全選比較</button>
       </div>
@@ -433,6 +443,21 @@
           <div class="field-group">
             <label for="fTorque">扭力規格（文字）</label>
             <input type="text" id="fTorque" placeholder="例如：約 8.9 kg-m / 8,500 rpm">
+          </div>
+        </div>
+        <div class="drawer-image-block">
+          <div class="drawer-image-preview" id="bikeImagePreview"></div>
+          <div class="drawer-image-controls">
+            <div class="field-group">
+              <label for="fImageUrl">車款圖片網址或本機上傳（選填）</label>
+              <input type="text" id="fImageUrl" placeholder="貼上 https:// 圖片連結，或點下方上傳實車／型錄照片">
+            </div>
+            <div class="drawer-image-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnUploadBikeImage">上傳實車／型錄照片</button>
+              <input type="file" id="inputBikeImageFile" accept="image/*" hidden>
+              <button type="button" class="btn btn-subtle btn-sm" id="btnClearBikeImage">清除圖片</button>
+              <span class="field-hint">本機上傳會自動壓縮保存於瀏覽器</span>
+            </div>
           </div>
         </div>
       </fieldset>
@@ -690,8 +715,8 @@
   <!-- 輕量操作回饋通知 -->
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
-  <script defer src="data.js?v=6"></script>
-  <script defer src="calc.js?v=6"></script>
-  <script defer src="app.js?v=6"></script>
+  <script defer src="data.js?v=7"></script>
+  <script defer src="calc.js?v=7"></script>
+  <script defer src="app.js?v=7"></script>
 </body>
 </html>

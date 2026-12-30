@@ -41,6 +41,7 @@
     { id: 'fBrand', path: 'brand', type: 'text', defaultVal: '' },
     { id: 'fModel', path: 'model', type: 'text', defaultVal: '' },
     { id: 'fGeneration', path: 'generation', type: 'text', defaultVal: '' },
+    { id: 'fImageUrl', path: 'imageUrl', type: 'text', defaultVal: '' },
     { id: 'fBodyStyle', path: 'bodyStyle', type: 'text', defaultVal: '街車' },
     { id: 'fCondition', path: 'condition', type: 'text', defaultVal: 'used' },
     { id: 'fSpecsStatus', path: 'specsStatus', type: 'text', defaultVal: 'pending' },
@@ -128,6 +129,7 @@
         sortBy: 'score_desc'
       },
       activeView: 'ranking',
+      rankingLayout: 'grid',
       highlightBest: true,
       localListings: [],
       dismissedListingKeys: [],
@@ -154,6 +156,7 @@
           ...(parsed.filters && typeof parsed.filters === 'object' ? parsed.filters : {})
         },
         activeView: ['ranking', 'compare', 'scenarios', 'listings'].includes(parsed.activeView) ? parsed.activeView : 'ranking',
+        rankingLayout: parsed.rankingLayout === 'list' ? 'list' : 'grid',
         highlightBest: parsed.highlightBest !== undefined ? Boolean(parsed.highlightBest) : true,
         localListings: Array.isArray(parsed.localListings) ? CALC.mergeListings([], parsed.localListings) : [],
         dismissedListingKeys: Array.isArray(parsed.dismissedListingKeys) ? parsed.dismissedListingKeys.map(String) : [],
@@ -237,6 +240,31 @@
   function riskTagHtml(level) {
     const meta = RISK_LABELS[level] || RISK_LABELS.medium;
     return `<span class="status-tag ${meta.tone}">${esc(meta.text)}</span>`;
+  }
+
+  function bikePhotoHtml(bike, opts = {}) {
+    const safeUrl = CALC.sanitizeImageUrl(bike && bike.imageUrl);
+    const altText = bike ? `${bike.brand || ''} ${bike.model || ''} 參考車圖`.trim() : '車款參考圖';
+    const compact = Boolean(opts.compact);
+    const svgWidth = compact ? 40 : 62;
+    const svgHeight = compact ? 26 : 38;
+    const fallbackHtml = `
+      <div class="bike-img-fallback"${safeUrl ? ' hidden' : ''}>
+        <svg width="${svgWidth}" height="${svgHeight}" viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="14" cy="29" r="8"/>
+          <circle cx="50" cy="29" r="8"/>
+          <path d="M22 29h15l8-15h-14l-5.5 9.5"/>
+          <path d="M39 11h8.5l4 6.5"/>
+          <path d="M16 18h12.5"/>
+          <path d="M28 18l-5 11"/>
+        </svg>
+        ${compact ? '' : '<span>尚無車款照片</span>'}
+      </div>
+    `;
+    const imgHtml = safeUrl
+      ? `<img class="bike-photo-img" src="${esc(safeUrl)}" alt="${esc(altText)}" loading="lazy" decoding="async" data-bike-img="1">`
+      : '';
+    return imgHtml + fallbackHtml;
   }
 
   function showToast(message, isError = false) {
@@ -552,9 +580,12 @@
 
   function renderRankingView(enrichedFiltered) {
     const listEl = document.getElementById('rankingList');
+    const isGrid = state.rankingLayout !== 'list';
+    listEl.className = isGrid ? 'ranking-grid' : 'ranking-list';
     document.getElementById('countVisibleBikes').textContent = String(enrichedFiltered.length);
 
     if (enrichedFiltered.length === 0) {
+      listEl.className = 'ranking-list';
       listEl.innerHTML = `
         <div class="empty-state">
           <h3>目前篩選條件下沒有符合的車款</h3>
@@ -591,6 +622,117 @@
               : '<span class="status-tag tone-verified">月付達標</span>';
 
         const priceRangeText = `${fmtWan(bike.priceRange.low)}–${fmtWan(bike.priceRange.high)}`;
+        const scoreBarsHtml = breakdownItems
+          .map(
+            (item) => `
+          <div class="score-bar-row">
+            <span>${esc(item.label)}</span>
+            <div class="score-track"><div class="score-fill" style="width:${Math.min(100, item.val * 10)}%"></div></div>
+            <span class="score-val">${item.val.toFixed(1)}</span>
+          </div>
+        `
+          )
+          .join('');
+
+        if (isGrid) {
+          const isCatalogPhoto = DATA.DEFAULT_BIKES.some(
+            (d) => d.id === bike.id && d.imageUrl && d.imageUrl === bike.imageUrl
+          );
+          return `
+            <article class="bike-card ${isFocused ? 'is-focused' : ''}">
+              <div class="bike-card-stage">
+                <span class="bike-card-rank num ${isTop1 ? 'is-top1' : ''}" title="依目前權重計算之推薦總分">
+                  #${idx + 1} · ${ev.totalScore.toFixed(1)} 分
+                </span>
+                <button type="button" class="bike-card-compare-btn ${isCompared ? 'is-active' : ''}" data-toggle-compare-btn="${esc(bike.id)}" aria-pressed="${isCompared}" title="加入或移出並排比較表">
+                  ${isCompared ? '✓ 比較中' : '+ 比較'}
+                </button>
+                ${bikePhotoHtml(bike)}
+                ${isCatalogPhoto ? '<span class="bike-card-photo-tag">原廠型錄示意圖</span>' : ''}
+              </div>
+
+              <div class="bike-card-body">
+                <div>
+                  <div class="bike-card-meta-top">
+                    <span class="bike-card-brand">${esc(bike.brand)}</span>
+                    <span class="num">${esc(bike.generation)}</span>
+                  </div>
+                  <h3 class="bike-card-title">${esc(bike.model)}</h3>
+                </div>
+
+                <div class="bike-card-specs num">
+                  <span>${esc(bike.displacementCc)} cc</span>
+                  <span>${esc(bike.cylinders)} 缸</span>
+                  <span>${esc(bike.wetWeightKg || '—')} kg</span>
+                  <span>座高 ${esc(bike.seatHeightMm || '—')} mm</span>
+                  <span>${esc(bike.tankLiters || '—')} L</span>
+                  <span>約 ${esc(bike.fuelEconomy.avgKmL)} km/L</span>
+                </div>
+
+                <div class="bike-card-finance num">
+                  <div class="bike-card-fin-col">
+                    <span class="bike-card-fin-label">試算車價（行情 ${esc(priceRangeText)}）</span>
+                    <span class="bike-card-price">${fmtMoney(loan.price)}</span>
+                    <div style="margin-top:2px">${statusTagHtml(bike.priceRange.status)}</div>
+                  </div>
+                  <div class="bike-card-fin-col is-right">
+                    <span class="bike-card-fin-label">預估月付（總息 ${fmtMoney(loan.totalInterest)}）</span>
+                    <span class="bike-card-monthly ${isOver ? 'is-over' : 'is-ok'}">${fmtMoney(loan.monthlyPayment)}</span>
+                    <div style="margin-top:2px">${budgetPill}</div>
+                  </div>
+                </div>
+
+                <div class="bike-card-tags num">
+                  <span class="status-tag tone-info">單桶約 ${cm.commuteDaysPerTank} 天</span>
+                  <span class="status-tag ${(RISK_LABELS[bike.risks.highMileageLevel] || RISK_LABELS.medium).tone}">高里程：${(RISK_LABELS[bike.risks.highMileageLevel] || RISK_LABELS.medium).text}</span>
+                  <span class="status-tag ${(RISK_LABELS[bike.risks.recallEcuLevel] || RISK_LABELS.medium).tone}">召回/ECU：${(RISK_LABELS[bike.risks.recallEcuLevel] || RISK_LABELS.medium).text}</span>
+                </div>
+
+                <p class="bike-card-reason">${esc(ev.summaryReason)}</p>
+
+                <div class="bike-card-actions">
+                  <button type="button" class="btn ${isFocused ? 'btn-primary' : 'btn-secondary'} btn-sm" data-focus-bike="${esc(bike.id)}">
+                    ${isFocused ? '試算焦點中' : '代入貸款試算'}
+                  </button>
+                  <button type="button" class="btn btn-subtle btn-sm" data-edit-bike="${esc(bike.id)}">編輯與更新行情</button>
+                </div>
+
+                <details class="bike-card-details">
+                  <summary>六維評分、優缺點與召回風險</summary>
+                  <div class="bike-card-details-body">
+                    <div class="score-bars">${scoreBarsHtml}</div>
+                    <div class="pros-cons-grid">
+                      <ul class="bullet-list">
+                        ${(bike.pros || []).map((p) => `<li><strong>優：</strong>${esc(p)}</li>`).join('')}
+                      </ul>
+                      <ul class="bullet-list is-cons">
+                        ${(bike.cons || []).map((c) => `<li><strong>缺：</strong>${esc(c)}</li>`).join('')}
+                      </ul>
+                    </div>
+                    <div class="risk-note-block">
+                      <div>
+                        <div class="risk-item-head">
+                          <span>高里程風險</span>
+                          ${riskTagHtml(bike.risks.highMileageLevel)}
+                          ${statusTagHtml(bike.risks.highMileageStatus)}
+                        </div>
+                        <p>${esc(bike.risks.highMileageNote)}</p>
+                      </div>
+                      <div>
+                        <div class="risk-item-head">
+                          <span>召回／ECU 風險</span>
+                          ${riskTagHtml(bike.risks.recallEcuLevel)}
+                          ${statusTagHtml(bike.risks.recallEcuStatus)}
+                        </div>
+                        <p>${esc(bike.risks.recallEcuNote)}</p>
+                      </div>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </article>
+          `;
+        }
 
         return `
           <article class="bike-row ${isFocused ? 'is-focused' : ''}">
@@ -598,6 +740,10 @@
               <div class="rank-badge ${isTop1 ? 'is-top1' : ''}" title="依目前權重計算之推薦總分">
                 <span class="rank-pos">#${idx + 1}</span>
                 <span class="rank-score">${ev.totalScore.toFixed(1)}</span>
+              </div>
+
+              <div class="bike-row-thumb" title="原廠型錄參考圖（非特定中古實車照）">
+                ${bikePhotoHtml(bike, { compact: true })}
               </div>
 
               <div class="bike-identity">
@@ -649,19 +795,7 @@
                   <span>六維評估拆解</span>
                   <span class="field-hint">滿分 10</span>
                 </h4>
-                <div class="score-bars">
-                  ${breakdownItems
-                    .map(
-                      (item) => `
-                    <div class="score-bar-row">
-                      <span>${esc(item.label)}</span>
-                      <div class="score-track"><div class="score-fill" style="width:${Math.min(100, item.val * 10)}%"></div></div>
-                      <span class="score-val">${item.val.toFixed(1)}</span>
-                    </div>
-                  `
-                    )
-                    .join('')}
-                </div>
+                <div class="score-bars">${scoreBarsHtml}</div>
               </div>
 
               <div class="detail-col">
@@ -738,6 +872,7 @@
               ({ bike, eval: ev }) => `
             <th>
               <div class="compare-col-head">
+                <div class="compare-col-thumb">${bikePhotoHtml(bike, { compact: true })}</div>
                 <div>${esc(bike.brand)} ${esc(bike.model)}</div>
                 <span class="field-hint">${esc(bike.generation)} · 推薦分 <strong class="num">${ev.totalScore.toFixed(1)}</strong></span>
               </div>
@@ -1102,33 +1237,43 @@
 
         return `
           <article class="listing-row ${(isDismissed || isSold) ? 'is-muted' : ''}">
-            <div>
-              <h3 class="listing-title">
-                <span>${esc(item.title)}</span>
-                <span class="status-tag tone-estimate">${esc(item.source)} · 待實車查核</span>
-                ${matchedBike ? `<span class="status-tag tone-info">對應 ${esc(matchedBike.model)}</span>` : ''}
-                ${isUnknownStatus ? '<span class="status-tag tone-pending">在售狀態待確認</span>' : ''}
-                ${highMileageAlert ? '<span class="status-tag tone-danger">高里程留意</span>' : ''}
-                ${isSold ? '<span class="status-tag tone-pending">已售出／下架</span>' : ''}
-                ${isDismissed ? '<span class="status-tag tone-pending">已排除</span>' : ''}
-              </h3>
-              <div class="listing-meta num">
-                <span>${esc(item.brand)} ${esc(item.model)}</span>
-                <span>年份 ${item.year ? esc(item.year) + ' 年' : '待確認'}</span>
-                <span>里程 ${esc(mileageDisplay)}</span>
-                <span>地點 ${esc(item.location)}</span>
-                ${item.listedAt ? `<span>刊登日 ${esc(item.listedAt)}</span>` : ''}
-                ${item.foundAt ? `<span>發現日 ${esc(item.foundAt)}</span>` : ''}
-                ${item.lastSeenAt ? `<span>最後確認 ${esc(item.lastSeenAt)}</span>` : ''}
-              </div>
-              <div class="listing-notes">
-                ${item.highlights ? `<p><strong>賣家重點：</strong>${esc(item.highlights)}</p>` : ''}
-                <p><strong>看車留意：</strong>${esc(item.riskFlags)}</p>
-                ${
-                  item.url
-                    ? `<p><a class="listing-link" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">開啟 FB 原貼文查核 ↗</a></p>`
-                    : ''
-                }
+            <div class="listing-lead">
+              ${
+                matchedBike && matchedBike.imageUrl
+                  ? `<div class="listing-ref-box" title="原廠參考車型圖（非此賣家實車照片）">
+                      <div class="listing-ref-thumb">${bikePhotoHtml(matchedBike, { compact: true })}</div>
+                      <span class="listing-ref-caption">參考車型圖</span>
+                    </div>`
+                  : ''
+              }
+              <div>
+                <h3 class="listing-title">
+                  <span>${esc(item.title)}</span>
+                  <span class="status-tag tone-estimate">${esc(item.source)} · 待實車查核</span>
+                  ${matchedBike ? `<span class="status-tag tone-info">對應 ${esc(matchedBike.model)}</span>` : ''}
+                  ${isUnknownStatus ? '<span class="status-tag tone-pending">在售狀態待確認</span>' : ''}
+                  ${highMileageAlert ? '<span class="status-tag tone-danger">高里程留意</span>' : ''}
+                  ${isSold ? '<span class="status-tag tone-pending">已售出／下架</span>' : ''}
+                  ${isDismissed ? '<span class="status-tag tone-pending">已排除</span>' : ''}
+                </h3>
+                <div class="listing-meta num">
+                  <span>${esc(item.brand)} ${esc(item.model)}</span>
+                  <span>年份 ${item.year ? esc(item.year) + ' 年' : '待確認'}</span>
+                  <span>里程 ${esc(mileageDisplay)}</span>
+                  <span>地點 ${esc(item.location)}</span>
+                  ${item.listedAt ? `<span>刊登日 ${esc(item.listedAt)}</span>` : ''}
+                  ${item.foundAt ? `<span>發現日 ${esc(item.foundAt)}</span>` : ''}
+                  ${item.lastSeenAt ? `<span>最後確認 ${esc(item.lastSeenAt)}</span>` : ''}
+                </div>
+                <div class="listing-notes">
+                  ${item.highlights ? `<p><strong>賣家重點：</strong>${esc(item.highlights)}</p>` : ''}
+                  <p><strong>看車留意：</strong>${esc(item.riskFlags)}</p>
+                  ${
+                    item.url
+                      ? `<p><a class="listing-link" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">開啟 FB 原貼文查核 ↗</a></p>`
+                      : ''
+                  }
+                </div>
               </div>
             </div>
 
@@ -1232,6 +1377,16 @@
     document.getElementById('viewScenarios').hidden = state.activeView !== 'scenarios';
     document.getElementById('viewListings').hidden = state.activeView !== 'listings';
 
+    const layoutSwitch = document.getElementById('rankingLayoutSwitch');
+    if (layoutSwitch) {
+      layoutSwitch.hidden = state.activeView !== 'ranking';
+      layoutSwitch.querySelectorAll('.layout-btn').forEach((btn) => {
+        const active = btn.dataset.layout === state.rankingLayout;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+
     if (state.activeView === 'ranking') {
       renderRankingView(filtered);
     } else if (state.activeView === 'compare') {
@@ -1249,6 +1404,40 @@
     renderLoanControls(enriched);
     renderFiltersAndWeights();
     renderActiveViewOnly(enriched);
+  }
+
+  function updateDrawerImagePreview(rawUrl) {
+    const preview = document.getElementById('bikeImagePreview');
+    if (!preview) return;
+    const brand = (document.getElementById('fBrand') && document.getElementById('fBrand').value) || '';
+    const model = (document.getElementById('fModel') && document.getElementById('fModel').value) || '';
+    preview.innerHTML = bikePhotoHtml({ brand, model, imageUrl: rawUrl });
+  }
+
+  function compressUploadedImage(file, onDone) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 760;
+        const maxH = 475;
+        const scale = Math.min(1, maxW / img.width, maxH / img.height);
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        onDone(null, canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => onDone(new Error('圖片格式無法解析，請改用 JPG、PNG 或 WebP'));
+      img.src = String(reader.result || '');
+    };
+    reader.onerror = () => onDone(new Error('讀取圖片檔案失敗'));
+    reader.readAsDataURL(file);
   }
 
   // ---------- 抽屜控制：新增／編輯車款（資料驅動對應） ----------
@@ -1283,6 +1472,7 @@
       }
     });
 
+    updateDrawerImagePreview(document.getElementById('fImageUrl').value);
     backdrop.hidden = false;
     drawer.setAttribute('aria-hidden', 'false');
     drawer.classList.add('is-open');
@@ -1576,6 +1766,19 @@
         return;
       }
 
+      const toggleCmpBtn = e.target.closest('[data-toggle-compare-btn]');
+      if (toggleCmpBtn) {
+        const bid = toggleCmpBtn.dataset.toggleCompareBtn;
+        if (state.compareIds.includes(bid)) {
+          state.compareIds = state.compareIds.filter((id) => id !== bid);
+        } else {
+          state.compareIds.push(bid);
+        }
+        saveState();
+        renderActiveViewOnly();
+        return;
+      }
+
       const removeCompareBtn = e.target.closest('[data-remove-compare]');
       if (removeCompareBtn) {
         const bid = removeCompareBtn.dataset.removeCompare;
@@ -1752,6 +1955,30 @@
       });
     });
 
+    // 卡片圖鑑 / 詳細列表切換
+    document.getElementById('rankingLayoutSwitch').addEventListener('click', (e) => {
+      const btn = e.target.closest('.layout-btn');
+      if (!btn || !btn.dataset.layout) return;
+      state.rankingLayout = btn.dataset.layout === 'list' ? 'list' : 'grid';
+      saveState();
+      renderActiveViewOnly();
+    });
+
+    // 圖片載入失敗時無 inline-JS 自動切換為簡潔輪廓圖
+    document.addEventListener(
+      'error',
+      (e) => {
+        const img = e.target;
+        if (img && img.tagName === 'IMG' && img.dataset.bikeImg === '1') {
+          img.hidden = true;
+          if (img.nextElementSibling && img.nextElementSibling.classList.contains('bike-img-fallback')) {
+            img.nextElementSibling.hidden = false;
+          }
+        }
+      },
+      true
+    );
+
     document.getElementById('btnSelectAllCompare').addEventListener('click', () => {
       state.compareIds = state.bikes.map((b) => b.id);
       saveState();
@@ -1815,6 +2042,34 @@
     document.getElementById('btnCancelBikeDrawer').addEventListener('click', closeBikeDrawer);
     document.getElementById('bikeDrawerBackdrop').addEventListener('click', closeBikeDrawer);
     document.getElementById('bikeForm').addEventListener('submit', handleBikeFormSubmit);
+
+    document.getElementById('fImageUrl').addEventListener('input', (e) => {
+      updateDrawerImagePreview(e.target.value);
+    });
+
+    document.getElementById('btnUploadBikeImage').addEventListener('click', () => {
+      document.getElementById('inputBikeImageFile').click();
+    });
+
+    document.getElementById('inputBikeImageFile').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      compressUploadedImage(file, (err, dataUrl) => {
+        e.target.value = '';
+        if (err) {
+          showToast(err.message, true);
+          return;
+        }
+        document.getElementById('fImageUrl').value = dataUrl;
+        updateDrawerImagePreview(dataUrl);
+        showToast('已載入並壓縮照片，點「儲存車款資料」即可套用');
+      });
+    });
+
+    document.getElementById('btnClearBikeImage').addEventListener('click', () => {
+      document.getElementById('fImageUrl').value = '';
+      updateDrawerImagePreview('');
+    });
 
     document.getElementById('btnDeleteBike').addEventListener('click', () => {
       const id = document.getElementById('fBikeId').value;

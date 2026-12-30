@@ -327,6 +327,7 @@
       brand: brand || '未填廠牌',
       model: model || '未填車款',
       generation: String(raw.generation || '年份待補').trim(),
+      imageUrl: sanitizeImageUrl(raw.imageUrl),
       bodyStyle: String(raw.bodyStyle || '街車').trim(),
       condition: raw.condition === 'new' ? 'new' : 'used',
       displacementCc: Math.max(50, Math.round(safeNumber(raw.displacementCc, 650))),
@@ -439,8 +440,27 @@
       throw new Error('JSON 內缺少有效的 bikes 陣列');
     }
 
+    const defaultImgMap = new Map(
+      Array.isArray(defaults && defaults.bikes)
+        ? defaults.bikes.map((b) => [b.id, b.imageUrl || ''])
+        : []
+    );
+
     const bikes = dedupeIds(
-      parsed.bikes.map((raw, idx) => normalizeBike(raw, idx)).filter(Boolean)
+      parsed.bikes
+        .map((raw, idx) => {
+          if (raw && typeof raw === 'object' && defaultImgMap.has(raw.id)) {
+            const defImg = defaultImgMap.get(raw.id);
+            const shouldBackfill =
+              raw.imageUrl === undefined ||
+              (typeof raw.imageUrl === 'string' && raw.imageUrl.startsWith('./assets/bikes/') && defImg.startsWith('data:image/'));
+            if (shouldBackfill) {
+              return normalizeBike({ ...raw, imageUrl: defImg }, idx);
+            }
+          }
+          return normalizeBike(raw, idx);
+        })
+        .filter(Boolean)
     );
 
     if (bikes.length === 0) {
@@ -495,6 +515,18 @@
       return '';
     }
     return '';
+  }
+
+  function sanitizeImageUrl(rawUrl) {
+    const s = String(rawUrl || '').trim();
+    if (!s) return '';
+    if (/^\.\/assets\/bikes\/[a-zA-Z0-9._-]+\.(?:jpe?g|png|webp|gif)$/i.test(s)) {
+      return s;
+    }
+    if (/^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(s)) {
+      return s.replace(/\s+/g, '');
+    }
+    return sanitizeHttpUrl(s);
   }
 
   /**
@@ -585,6 +617,7 @@
     normalizeLoanConfig,
     normalizeImportPayload,
     sanitizeHttpUrl,
+    sanitizeImageUrl,
     normalizeListing,
     normalizeListingsPayload,
     mergeListings
