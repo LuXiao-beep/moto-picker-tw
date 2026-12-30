@@ -9,6 +9,7 @@
   const VALID_STATUSES = new Set(['official', 'recall_verified', 'market_est', 'pending']);
   const VALID_RISKS = new Set(['low', 'medium', 'high']);
   const VALID_PRICE_MODES = new Set(['low', 'mid', 'high', 'custom']);
+  const VALID_LISTING_STATUSES = new Set(['active', 'sold', 'archived']);
   const WEIGHT_KEYS = ['commute', 'valueBudget', 'powerThrill', 'sound', 'reliability', 'economy'];
 
   function clamp(val, min, max) {
@@ -482,6 +483,93 @@
     return { bikes, userProfile, loanConfig, scenarios };
   }
 
+  function sanitizeHttpUrl(rawUrl) {
+    const s = String(rawUrl || '').trim();
+    if (!s) return '';
+    try {
+      const parsed = new URL(s);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.href;
+      }
+    } catch (_) {
+      return '';
+    }
+    return '';
+  }
+
+  /**
+   * 單筆 FB Marketplace（或其他實車車源）資料正規化
+   */
+  function normalizeListing(raw, index = 0) {
+    if (!raw || typeof raw !== 'object') return null;
+    const title = String(raw.title || '').trim();
+    const brand = String(raw.brand || '').trim();
+    const model = String(raw.model || '').trim();
+    if (!title && !model && !brand) return null;
+
+    const price = Math.max(0, Math.round(safeNumber(raw.price, 0)));
+    const yearNum = Math.round(safeNumber(raw.year, 0));
+    const year = yearNum >= 1990 && yearNum <= 2035 ? yearNum : null;
+    const mileageRaw = raw.mileageKm !== undefined && raw.mileageKm !== null && raw.mileageKm !== ''
+      ? Math.max(0, Math.round(safeNumber(raw.mileageKm, -1)))
+      : null;
+    const mileageKm = mileageRaw !== null && mileageRaw >= 0 ? mileageRaw : null;
+    const url = sanitizeHttpUrl(raw.url);
+
+    return {
+      id: String(raw.id || `listing-${index + 1}`).trim(),
+      source: String(raw.source || 'FB Marketplace').trim(),
+      matchedBikeId: String(raw.matchedBikeId || '').trim(),
+      brand: brand || '待確認',
+      model: model || title || '未命名實車',
+      year,
+      mileageKm,
+      price,
+      location: String(raw.location || '地點待補').trim(),
+      url,
+      title: title || `${year ? year + ' ' : ''}${brand} ${model}`.trim(),
+      highlights: String(raw.highlights || '').trim(),
+      riskFlags: String(raw.riskFlags || '待實車查核里程、改裝驗車與 VIN 召回紀錄').trim(),
+      foundAt: String(raw.foundAt || '').trim(),
+      status: VALID_LISTING_STATUSES.has(raw.status) ? raw.status : 'active'
+    };
+  }
+
+  /**
+   * 接受 { listings: [...] }、[...] 或單筆 {...}，統一轉為去重後的實車陣列
+   */
+  function normalizeListingsPayload(parsed) {
+    let rawList = [];
+    if (Array.isArray(parsed)) {
+      rawList = parsed;
+    } else if (parsed && typeof parsed === 'object' && Array.isArray(parsed.listings)) {
+      rawList = parsed.listings;
+    } else if (parsed && typeof parsed === 'object' && (parsed.title || parsed.model || parsed.brand)) {
+      rawList = [parsed];
+    } else {
+      throw new Error('實車 JSON 格式無效，需提供 listings 陣列或單筆車源物件');
+    }
+
+    const normalized = rawList.map((item, idx) => normalizeListing(item, idx)).filter(Boolean);
+    return mergeListings([], normalized);
+  }
+
+  /**
+   * 合併遠端與本機實車清單：優先依安全 URL 去重，無 URL 時依 ID 去重（新資料覆蓋舊資料）
+   */
+  function mergeListings(baseList, incomingList) {
+    const byKey = new Map();
+    const put = (raw, idx) => {
+      const item = normalizeListing(raw, idx);
+      if (!item) return;
+      const key = item.url ? `url:${item.url.toLowerCase()}` : `id:${item.id}`;
+      byKey.set(key, item);
+    };
+    (Array.isArray(baseList) ? baseList : []).forEach(put);
+    (Array.isArray(incomingList) ? incomingList : []).forEach(put);
+    return dedupeIds(Array.from(byKey.values()));
+  }
+
   const api = {
     getBikePrice,
     normalizeTargetRange,
@@ -490,7 +578,11 @@
     scoreBike,
     normalizeBike,
     normalizeLoanConfig,
-    normalizeImportPayload
+    normalizeImportPayload,
+    sanitizeHttpUrl,
+    normalizeListing,
+    normalizeListingsPayload,
+    mergeListings
   };
 
   root.MotoCalc = api;

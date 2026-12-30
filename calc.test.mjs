@@ -225,4 +225,46 @@ const CALC = require('./calc.js');
   );
 }
 
-console.log('ALL TESTS PASSED: 貸款試算、邊界條件、油箱文字、零權重、JSON 匯入防護與單檔打包同步全數通過！');
+  // 9. FB 實車追蹤資料正規化、XSS 連結過濾與 URL 去重合併
+  {
+    const clean = CALC.normalizeListingsPayload({
+      listings: [
+        {
+          id: 'fb-1',
+          brand: 'Yamaha',
+          model: 'MT-09 三代',
+          year: 2022,
+          mileageKm: 18500,
+          price: 275000,
+          location: '新北市',
+          url: 'https://www.facebook.com/marketplace/item/123456',
+          highlights: '公司車無倒摔'
+        },
+        {
+          id: 'fb-bad-url',
+          brand: 'Kawasaki',
+          model: 'Z900',
+          price: 210000,
+          url: 'javascript:alert(1)'
+        }
+      ]
+    });
+    assert.equal(clean.length, 2);
+    assert.equal(clean[0].url, 'https://www.facebook.com/marketplace/item/123456');
+    assert.equal(clean[1].url, ''); // 惡意 javascript: 協議必須被濾除
+
+    // 同 URL 合併應覆蓋價格而不產生重複項
+    const merged = CALC.mergeListings(clean, [
+      {
+        id: 'fb-1-new',
+        brand: 'Yamaha',
+        model: 'MT-09 三代',
+        price: 265000,
+        url: 'https://www.facebook.com/marketplace/item/123456'
+      }
+    ]);
+    assert.equal(merged.length, 2);
+    assert.equal(merged.find((x) => x.url.includes('123456')).price, 265000);
+  }
+
+console.log('ALL TESTS PASSED: 貸款試算、邊界條件、油箱文字、零權重、JSON 匯入防護、FB 實車正規化與單檔打包同步全數通過！');

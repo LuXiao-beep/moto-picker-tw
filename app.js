@@ -128,7 +128,10 @@
         sortBy: 'score_desc'
       },
       activeView: 'ranking',
-      highlightBest: true
+      highlightBest: true,
+      localListings: [],
+      dismissedListingKeys: [],
+      showDismissedListings: false
     };
   }
 
@@ -150,8 +153,11 @@
           ...fallback.filters,
           ...(parsed.filters && typeof parsed.filters === 'object' ? parsed.filters : {})
         },
-        activeView: ['ranking', 'compare', 'scenarios'].includes(parsed.activeView) ? parsed.activeView : 'ranking',
-        highlightBest: parsed.highlightBest !== undefined ? Boolean(parsed.highlightBest) : true
+        activeView: ['ranking', 'compare', 'scenarios', 'listings'].includes(parsed.activeView) ? parsed.activeView : 'ranking',
+        highlightBest: parsed.highlightBest !== undefined ? Boolean(parsed.highlightBest) : true,
+        localListings: Array.isArray(parsed.localListings) ? CALC.mergeListings([], parsed.localListings) : [],
+        dismissedListingKeys: Array.isArray(parsed.dismissedListingKeys) ? parsed.dismissedListingKeys.map(String) : [],
+        showDismissedListings: Boolean(parsed.showDismissedListings)
       };
 
       const bikeIds = new Set(merged.bikes.map((b) => b.id));
@@ -171,6 +177,20 @@
   let state = loadState();
   let saveTimer = null;
   let lastFocusSelectSignature = '';
+  let remoteListings = [];
+  let remoteListingsMeta = {
+    updatedAt: '',
+    updatedBy: '',
+    statusText: '正在讀取 listings.json...'
+  };
+
+  function listingKey(item) {
+    return item.url ? `url:${item.url.toLowerCase()}` : `id:${item.id}`;
+  }
+
+  function getMergedListings() {
+    return CALC.mergeListings(remoteListings, state.localListings);
+  }
 
   function saveState() {
     if (saveTimer) {
@@ -988,6 +1008,175 @@
     table.innerHTML = `${thead}<tbody>${tbodyRows}</tbody>`;
   }
 
+  function renderListingsView() {
+    const grid = document.getElementById('listingsGrid');
+    const statusEl = document.getElementById('listingsSyncStatus');
+    const showDismissedBox = document.getElementById('chkShowDismissedListings');
+    if (showDismissedBox) showDismissedBox.checked = Boolean(state.showDismissedListings);
+
+    const allListings = getMergedListings();
+    const dismissedSet = new Set(state.dismissedListingKeys || []);
+    const activeCount = allListings.filter((item) => item.status === 'active' && !dismissedSet.has(listingKey(item))).length;
+    document.getElementById('countListings').textContent = String(activeCount);
+
+    if (statusEl) {
+      const updatedText = remoteListingsMeta.updatedAt ? ` · 最近同步 ${remoteListingsMeta.updatedAt}` : '';
+      statusEl.innerHTML = `${esc(remoteListingsMeta.statusText)}${esc(updatedText)}（共 ${allListings.length} 筆，有效 ${activeCount} 筆）`;
+    }
+
+    const visible = allListings.filter((item) => {
+      if (state.showDismissedListings) return true;
+      return item.status === 'active' && !dismissedSet.has(listingKey(item));
+    });
+
+    if (visible.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state">
+          <h3>目前還沒有待看的 FB 實車車源</h3>
+          <p>繆繆（Muse）於 FB Marketplace 找到符合條件的實車並更新 <code>listings.json</code> 後，點「重新抓取實車」就會自動顯示並算出每月車貸；也可以點「貼上繆繆 JSON 匯入」立即試算。</p>
+          <button type="button" class="btn btn-secondary" id="btnEmptyOpenPaste">貼上繆繆 JSON 匯入</button>
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = visible
+      .map((item) => {
+        const key = listingKey(item);
+        const isDismissed = dismissedSet.has(key);
+        const isSold = item.status !== 'active';
+        const matchedBike = item.matchedBikeId ? state.bikes.find((b) => b.id === item.matchedBikeId) : null;
+        const loan = CALC.calculateLoan({
+          price: item.price,
+          downPayment: state.loanConfig.downPayment,
+          annualRate: state.loanConfig.annualRate,
+          termMonths: state.loanConfig.termMonths,
+          targetMin: state.loanConfig.targetMonthlyMin,
+          targetMax: state.loanConfig.targetMonthlyMax
+        });
+        const isOver = loan.budgetStatus === 'over';
+        const highMileageAlert = item.mileageKm !== null && item.mileageKm >= 35000;
+
+        return `
+          <article class="listing-row ${(isDismissed || isSold) ? 'is-muted' : ''}">
+            <div>
+              <h3 class="listing-title">
+                <span>${esc(item.title)}</span>
+                <span class="status-tag tone-estimate">${esc(item.source)} · 待實車查核</span>
+                ${matchedBike ? `<span class="status-tag tone-info">對應 ${esc(matchedBike.model)}</span>` : ''}
+                ${highMileageAlert ? '<span class="status-tag tone-danger">高里程留意</span>' : ''}
+                ${isSold ? '<span class="status-tag tone-pending">已售出／下架</span>' : ''}
+                ${isDismissed ? '<span class="status-tag tone-pending">已排除</span>' : ''}
+              </h3>
+              <div class="listing-meta num">
+                <span>${esc(item.brand)} ${esc(item.model)}</span>
+                <span>年份 ${item.year ? esc(item.year) + ' 年' : '待確認'}</span>
+                <span>里程 ${item.mileageKm !== null ? item.mileageKm.toLocaleString('zh-TW') + ' km' : '待確認'}</span>
+                <span>地點 ${esc(item.location)}</span>
+                ${item.foundAt ? `<span>發現日 ${esc(item.foundAt)}</span>` : ''}
+              </div>
+              <div class="listing-notes">
+                ${item.highlights ? `<p><strong>賣家重點：</strong>${esc(item.highlights)}</p>` : ''}
+                <p><strong>看車留意：</strong>${esc(item.riskFlags)}</p>
+                ${
+                  item.url
+                    ? `<p><a class="listing-link" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">開啟 FB 原貼文查核 ↗</a></p>`
+                    : ''
+                }
+              </div>
+            </div>
+
+            <div class="bike-finance-box">
+              <div class="finance-main-line">
+                <span class="finance-monthly ${isOver ? 'is-over' : 'is-ok'}">${fmtMoney(loan.monthlyPayment)}<small style="font-size:0.72rem;font-weight:500">/月</small></span>
+                ${
+                  isOver
+                    ? `<span class="status-tag tone-danger">超預算 +${fmtMoney(loan.monthlyPayment - loan.targetMax)}</span>`
+                    : loan.budgetStatus === 'cash'
+                      ? '<span class="status-tag tone-verified">全額付清</span>'
+                      : '<span class="status-tag tone-verified">月付達標</span>'
+                }
+              </div>
+              <div class="finance-sub-line num">
+                <span>刊登開價 <strong>${fmtMoney(item.price)}</strong></span>
+                <span>總利息 ${fmtMoney(loan.totalInterest)}</span>
+              </div>
+              <div class="finance-sub-line num">
+                <span>頭期 ${fmtMoney(loan.downPayment)} · ${loan.termMonths} 期 (${loan.annualRate}%)</span>
+                <span>${isOver ? `達標需頭期 ${fmtMoney(loan.minDownForTargetMax)}` : '符合每月目標預算'}</span>
+              </div>
+            </div>
+
+            <div class="bike-row-actions">
+              <button type="button" class="btn btn-primary btn-sm" data-simulate-listing="${esc(item.id)}">用實車價試算</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-promote-listing="${esc(item.id)}">轉入主比較表</button>
+              <button type="button" class="btn btn-subtle btn-sm" data-toggle-dismiss-listing="${esc(key)}">${isDismissed ? '取消排除' : '標記排除'}</button>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  }
+
+  async function fetchRemoteListings(showFeedback = false) {
+    try {
+      const resp = await fetch(`./listings.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = await resp.json();
+      remoteListings = CALC.normalizeListingsPayload(json);
+      remoteListingsMeta = {
+        updatedAt: String((json && json.updatedAt) || '').replace('T', ' ').slice(0, 16),
+        updatedBy: String((json && json.updatedBy) || 'Muse / Antigravity'),
+        statusText: `已同步 listings.json（${String((json && json.updatedBy) || 'Muse 協作')}）`
+      };
+      renderActiveViewOnly();
+      if (showFeedback) showToast(`已重新抓取實車清單（遠端 ${remoteListings.length} 筆）`);
+    } catch (_) {
+      remoteListingsMeta = {
+        updatedAt: '',
+        updatedBy: '',
+        statusText: '本機離線模式或尚未載入 listings.json（仍可使用「貼上繆繆 JSON 匯入」）'
+      };
+      renderActiveViewOnly();
+      if (showFeedback) showToast('無法讀取遠端 listings.json（離線開啟時請改用貼上匯入）', true);
+    }
+  }
+
+  function decodeAddParam(rawParam) {
+    const trimmed = String(rawParam || '').trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      return JSON.parse(trimmed);
+    }
+    // 支援 URL-safe Base64 UTF-8 JSON，方便繆繆產出短且不怕跳脫的 ?add= 連結
+    const base64 = trimmed.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = base64.length % 4 === 0 ? '' : '='.repeat(4 - (base64.length % 4));
+    const binStr = atob(base64 + pad);
+    const bytes = Uint8Array.from(binStr, (ch) => ch.charCodeAt(0));
+    const decoded = new TextDecoder('utf-8').decode(bytes);
+    return JSON.parse(decoded);
+  }
+
+  function consumeUrlAddParam() {
+    try {
+      const url = new URL(window.location.href);
+      const addRaw = url.searchParams.get('add');
+      if (!addRaw) return;
+      const parsed = decodeAddParam(addRaw);
+      const incoming = CALC.normalizeListingsPayload(parsed);
+      if (incoming.length > 0) {
+        state.localListings = CALC.mergeListings(state.localListings, incoming);
+        state.activeView = 'listings';
+        saveState();
+        showToast(`已透過連結自動匯入 ${incoming.length} 筆 FB 實車`);
+      }
+      url.searchParams.delete('add');
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    } catch (err) {
+      showToast('連結內的實車參數格式無效：' + err.message, true);
+    }
+  }
+
   function renderActiveViewOnly(enrichedList) {
     const enriched = enrichedList || getEnrichedBikes();
     const filtered = getFilteredAndSorted(enriched);
@@ -998,6 +1187,10 @@
     document.getElementById('countCompareBikes').textContent = String(compareCount);
     document.getElementById('compareSelectionInfo').textContent = `已勾選 ${compareCount} 台納入比較`;
     document.getElementById('countScenarios').textContent = String(state.scenarios.length);
+    const allListings = getMergedListings();
+    const dismissedSet = new Set(state.dismissedListingKeys || []);
+    const activeListingsCount = allListings.filter((item) => item.status === 'active' && !dismissedSet.has(listingKey(item))).length;
+    document.getElementById('countListings').textContent = String(activeListingsCount);
 
     document.querySelectorAll('.view-tab').forEach((tab) => {
       const active = tab.dataset.view === state.activeView;
@@ -1008,6 +1201,7 @@
     document.getElementById('viewRanking').hidden = state.activeView !== 'ranking';
     document.getElementById('viewCompare').hidden = state.activeView !== 'compare';
     document.getElementById('viewScenarios').hidden = state.activeView !== 'scenarios';
+    document.getElementById('viewListings').hidden = state.activeView !== 'listings';
 
     if (state.activeView === 'ranking') {
       renderRankingView(filtered);
@@ -1015,6 +1209,8 @@
       renderCompareView(enriched);
     } else if (state.activeView === 'scenarios') {
       renderScenarioMatrix();
+    } else if (state.activeView === 'listings') {
+      renderListingsView();
     }
   }
 
@@ -1028,22 +1224,27 @@
 
   // ---------- 抽屜控制：新增／編輯車款（資料驅動對應） ----------
 
-  function openBikeDrawer(bikeId = null) {
+  function openBikeDrawer(bikeId = null, prefillBike = null) {
     const drawer = document.getElementById('bikeDrawer');
     const backdrop = document.getElementById('bikeDrawerBackdrop');
     const deleteBtn = document.getElementById('btnDeleteBike');
     const titleEl = document.getElementById('bikeDrawerTitle');
     const today = localDateStr();
     const existing = bikeId ? state.bikes.find((b) => b.id === bikeId) : null;
+    const sourceRecord = existing || prefillBike;
 
-    if (!existing) document.getElementById('bikeForm').reset();
-    titleEl.textContent = existing ? `編輯車款：${existing.brand} ${existing.model}` : '新增自訂車款';
+    if (!sourceRecord) document.getElementById('bikeForm').reset();
+    titleEl.textContent = existing
+      ? `編輯車款：${existing.brand} ${existing.model}`
+      : prefillBike
+        ? `由 FB 實車轉入比較表：${prefillBike.brand} ${prefillBike.model}`
+        : '新增自訂車款';
     deleteBtn.hidden = !existing;
 
     BIKE_FORM_FIELDS.forEach(({ id, path, type, defaultVal }) => {
       const el = document.getElementById(id);
       if (!el) return;
-      const rawVal = existing ? getByPath(existing, path) : defaultVal;
+      const rawVal = sourceRecord ? getByPath(sourceRecord, path) : defaultVal;
       if (type === 'lines') {
         el.value = Array.isArray(rawVal) ? rawVal.join('\n') : '';
       } else if (type === 'date') {
@@ -1352,6 +1553,76 @@
         state.compareIds = state.compareIds.filter((id) => id !== bid);
         saveState();
         renderActiveViewOnly();
+        return;
+      }
+
+      if (e.target.closest('#btnEmptyOpenPaste')) {
+        document.getElementById('listingsPasteBox').hidden = false;
+        document.getElementById('inputPasteListingsJson').focus();
+        return;
+      }
+
+      const simListingBtn = e.target.closest('[data-simulate-listing]');
+      if (simListingBtn) {
+        const found = getMergedListings().find((item) => item.id === simListingBtn.dataset.simulateListing);
+        if (found) {
+          state.loanConfig.priceMode = 'custom';
+          state.loanConfig.customPrice = found.price;
+          if (found.matchedBikeId && state.bikes.some((b) => b.id === found.matchedBikeId)) {
+            state.focusBikeId = found.matchedBikeId;
+          }
+          state.activeScenarioId = null;
+          saveState();
+          renderAll();
+          const loanPanel = document.querySelector('.loan-panel');
+          if (loanPanel) loanPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          showToast(`已套用實車開價 ${fmtMoney(found.price)} 試算`);
+        }
+        return;
+      }
+
+      const promoteBtn = e.target.closest('[data-promote-listing]');
+      if (promoteBtn) {
+        const found = getMergedListings().find((item) => item.id === promoteBtn.dataset.promoteListing);
+        if (found) {
+          const template = found.matchedBikeId ? state.bikes.find((b) => b.id === found.matchedBikeId) : null;
+          const prefill = CALC.normalizeBike({
+            ...(template ? deepClone(template) : {}),
+            id: '',
+            brand: found.brand,
+            model: `${found.model}（FB 實車 ${found.year || ''}）`.trim(),
+            generation: found.year ? `${found.year} 年式・${found.mileageKm !== null ? found.mileageKm.toLocaleString('zh-TW') + ' km' : '里程待補'}` : '年份待補',
+            priceRange: {
+              low: found.price,
+              mid: found.price,
+              high: found.price,
+              status: 'pending',
+              note: `${found.source} 刊登開價（${found.location}），尚未實車議價與檢驗。`
+            },
+            pros: found.highlights ? [found.highlights, ...((template && template.pros) || []).slice(0, 2)] : (template && template.pros) || ['待補充'],
+            cons: [found.riskFlags, ...((template && template.cons) || []).slice(0, 2)],
+            updatedAt: found.foundAt || localDateStr(),
+            sourceNote: `${found.source}（${found.location}）${found.url ? ' ' + found.url : ''}`
+          });
+          openBikeDrawer(null, prefill);
+        }
+        return;
+      }
+
+      const dismissBtn = e.target.closest('[data-toggle-dismiss-listing]');
+      if (dismissBtn) {
+        const key = dismissBtn.dataset.toggleDismissListing;
+        const set = new Set(state.dismissedListingKeys || []);
+        if (set.has(key)) {
+          set.delete(key);
+          showToast('已恢復顯示該筆實車');
+        } else {
+          set.add(key);
+          showToast('已標記排除該筆實車');
+        }
+        state.dismissedListingKeys = Array.from(set);
+        saveState();
+        renderActiveViewOnly();
       }
     });
 
@@ -1454,6 +1725,50 @@
       renderActiveViewOnly();
     });
 
+    // FB 實車追蹤分頁事件
+    document.getElementById('btnRefreshListings').addEventListener('click', () => {
+      fetchRemoteListings(true);
+    });
+
+    document.getElementById('chkShowDismissedListings').addEventListener('change', (e) => {
+      state.showDismissedListings = e.target.checked;
+      saveState();
+      renderActiveViewOnly();
+    });
+
+    document.getElementById('btnTogglePasteListings').addEventListener('click', () => {
+      const box = document.getElementById('listingsPasteBox');
+      box.hidden = !box.hidden;
+      if (!box.hidden) document.getElementById('inputPasteListingsJson').focus();
+    });
+
+    document.getElementById('btnClosePasteListings').addEventListener('click', () => {
+      document.getElementById('listingsPasteBox').hidden = true;
+    });
+
+    document.getElementById('btnSubmitPasteListings').addEventListener('click', () => {
+      const textarea = document.getElementById('inputPasteListingsJson');
+      const raw = textarea.value.trim();
+      if (!raw) {
+        showToast('請先貼上實車 JSON 內容', true);
+        textarea.focus();
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        const incoming = CALC.normalizeListingsPayload(parsed);
+        if (incoming.length === 0) throw new Error('沒有找到包含車名或標題的有效車源');
+        state.localListings = CALC.mergeListings(state.localListings, incoming);
+        textarea.value = '';
+        document.getElementById('listingsPasteBox').hidden = true;
+        saveState();
+        renderActiveViewOnly();
+        showToast(`已匯入並合併 ${incoming.length} 筆 FB 實車`);
+      } catch (err) {
+        showToast('實車 JSON 匯入失敗：' + err.message, true);
+      }
+    });
+
     // 車款抽屜事件
     document.getElementById('btnAddBike').addEventListener('click', () => openBikeDrawer(null));
     document.getElementById('btnCloseBikeDrawer').addEventListener('click', closeBikeDrawer);
@@ -1522,7 +1837,9 @@
         userProfile: state.userProfile,
         loanConfig: state.loanConfig,
         scenarios: state.scenarios,
-        bikes: state.bikes
+        bikes: state.bikes,
+        localListings: state.localListings,
+        dismissedListingKeys: state.dismissedListingKeys
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1554,7 +1871,9 @@
             ...normalized,
             activeScenarioId: null,
             focusBikeId: normalized.bikes[0].id,
-            compareIds: normalized.bikes.map((b) => b.id)
+            compareIds: normalized.bikes.map((b) => b.id),
+            localListings: Array.isArray(parsed.localListings) ? CALC.mergeListings([], parsed.localListings) : state.localListings,
+            dismissedListingKeys: Array.isArray(parsed.dismissedListingKeys) ? parsed.dismissedListingKeys.map(String) : state.dismissedListingKeys
           };
           renderAll();
           saveState();
@@ -1587,5 +1906,7 @@
   }
 
   bindEvents();
+  consumeUrlAddParam();
   renderAll();
+  fetchRemoteListings(false);
 })();

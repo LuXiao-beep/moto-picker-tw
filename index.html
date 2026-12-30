@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <!-- 頂部儀表工具列：保留個人選車條件與全域動作 -->
@@ -254,6 +254,10 @@
           多預算情境交叉試算
           <span class="tab-count" id="countScenarios">3</span>
         </button>
+        <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="listings">
+          FB 實車追蹤
+          <span class="tab-count" id="countListings">0</span>
+        </button>
       </div>
       <div class="tabs-right">
         <span class="compare-hint" id="compareSelectionInfo">已勾選 5 台納入比較</span>
@@ -293,6 +297,41 @@
         <table class="scenario-matrix-table" id="scenarioMatrixTable">
           <!-- JS 動態渲染 -->
         </table>
+      </div>
+    </section>
+
+    <!-- 檢視四：FB Marketplace 實車追蹤清單（與繆繆協作自動同步） -->
+    <section id="viewListings" aria-label="FB 實車追蹤清單" hidden>
+      <div class="listings-toolbar">
+        <div>
+          <p class="table-note" id="listingsSyncStatus">來源：<code>listings.json</code>（待同步）</p>
+        </div>
+        <div class="listings-toolbar-actions">
+          <label class="check-item">
+            <input type="checkbox" id="chkShowDismissedListings">
+            <span>顯示已排除／已售出</span>
+          </label>
+          <button type="button" class="btn btn-subtle btn-sm" id="btnRefreshListings">重新抓取實車</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnTogglePasteListings">貼上繆繆 JSON 匯入</button>
+        </div>
+      </div>
+
+      <div class="listings-paste-box" id="listingsPasteBox" hidden>
+        <div class="field-group">
+          <label for="inputPasteListingsJson">貼上繆繆整理的 FB 實車 JSON（支援單筆物件、陣列或完整 <code>{"listings":[...]}</code>）</label>
+          <textarea id="inputPasteListingsJson" rows="5" placeholder='{"listings":[{"brand":"Yamaha","model":"MT-09 三代","year":2022,"mileageKm":18500,"price":275000,"location":"新北市","url":"https://www.facebook.com/marketplace/item/...","highlights":"公司車無倒摔","riskFlags":"待查核 TPS 召回"}]}'></textarea>
+        </div>
+        <div class="listings-paste-actions">
+          <span class="field-hint">匯入後會依貼文連結自動去重並保存在本機；每台都會即時套用目前貸款設定計算月付。</span>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-subtle btn-sm" id="btnClosePasteListings">收合</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnSubmitPasteListings">匯入實車清單</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="listingsGrid" class="ranking-list">
+        <!-- JS 動態渲染 FB 實車清單 -->
       </div>
     </section>
   </main>
@@ -651,8 +690,8 @@
   <!-- 輕量操作回饋通知 -->
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
-  <script defer src="data.js?v=4"></script>
-  <script defer src="calc.js?v=4"></script>
-  <script defer src="app.js?v=4"></script>
+  <script defer src="data.js?v=5"></script>
+  <script defer src="calc.js?v=5"></script>
+  <script defer src="app.js?v=5"></script>
 </body>
 </html>
