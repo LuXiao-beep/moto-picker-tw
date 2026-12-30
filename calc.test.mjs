@@ -112,6 +112,17 @@ const CALC = require('./calc.js');
     targetMax: 5000
   });
   assert.ok(checkTerm.monthlyPayment <= 5000);
+
+  // 0% 利率若需超過 120 期才能達標，也必須回傳 null（與非零利率規則一致）
+  const zeroRateTooLong = CALC.calculateLoan({
+    price: 800000,
+    downPayment: 0,
+    annualRate: 0,
+    termMonths: 48,
+    targetMin: 3000,
+    targetMax: 5000
+  });
+  assert.equal(zeroRateTooLong.minTermForTargetMax, null);
 }
 
 // 5. 車價模式（low / mid / high / custom）與油箱文字（不可對 17L Z900 寫死 14L）
@@ -163,6 +174,27 @@ const CALC = require('./calc.js');
   assert.equal(partial.scenarios.length, 1);
   const scoredImported = CALC.scoreBike(partial.bikes[0], partial.loanConfig, partial.userProfile);
   assert.ok(scoredImported.totalScore > 0);
+
+  // 重複 ID 撞尾碼時（車款與情境）皆不可無窮迴圈，且必須產出全不重複的 ID
+  const duped = CALC.normalizeImportPayload(
+    {
+      bikes: [
+        { id: 'mt09', brand: 'Yamaha', model: 'A' },
+        { id: 'mt09-3', brand: 'Yamaha', model: 'B' },
+        { id: 'mt09', brand: 'Yamaha', model: 'C' },
+        { id: 'mt09-2', brand: 'Yamaha', model: 'D' },
+        { id: 'mt09', brand: 'Yamaha', model: 'E' }
+      ],
+      scenarios: [
+        { id: 'scn-a', name: '情境一' },
+        { id: 'scn-a-2', name: '情境二' },
+        { id: 'scn-a', name: '情境三' }
+      ]
+    },
+    defaults
+  );
+  assert.equal(new Set(duped.bikes.map((b) => b.id)).size, 5);
+  assert.equal(new Set(duped.scenarios.map((s) => s.id)).size, 3);
 
   // 空或格式錯的匯入必須拋出錯誤
   assert.throws(() => CALC.normalizeImportPayload({ bikes: [] }, defaults));

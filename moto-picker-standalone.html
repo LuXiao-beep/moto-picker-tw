@@ -2755,7 +2755,10 @@ textarea:focus-visible {
       if (monthlyRate > 0 && principal * monthlyRate >= range.targetMax) {
         minTermForTargetMax = null;
       } else if (monthlyRate === 0) {
-        minTermForTargetMax = range.targetMax > 0 ? Math.ceil(principal / range.targetMax) : null;
+        if (range.targetMax > 0) {
+          const solved = Math.ceil(principal / range.targetMax);
+          minTermForTargetMax = solved <= 120 ? solved : null;
+        }
       } else {
         const ratio = 1 - (principal * monthlyRate) / range.targetMax;
         if (ratio > 0) {
@@ -2774,9 +2777,7 @@ textarea:focus-visible {
       annualRate: safeRate,
       termMonths: safeTerms,
       monthlyPayment: roundedMonthly,
-      exactMonthlyPayment: monthlyPayment,
       totalInterest: Math.round(totalInterest),
-      totalLoanRepayment: Math.round(totalLoanRepayment),
       totalCostWithDown: Math.round(totalCostWithDown),
       interestRatioPct: Number(interestRatioPct.toFixed(1)),
       budgetStatus,
@@ -3061,6 +3062,20 @@ textarea:focus-visible {
     };
   }
 
+  function dedupeIds(items) {
+    const seen = new Set();
+    items.forEach((item) => {
+      let uniqueId = item.id;
+      let suffix = 2;
+      while (seen.has(uniqueId)) {
+        uniqueId = `${item.id}-${suffix++}`;
+      }
+      item.id = uniqueId;
+      seen.add(uniqueId);
+    });
+    return items;
+  }
+
   /**
    * 驗證並正規化整個匯入或本機還原的資料包（失敗直接拋錯，絕不先破壞既有狀態）
    */
@@ -3069,19 +3084,9 @@ textarea:focus-visible {
       throw new Error('JSON 內缺少有效的 bikes 陣列');
     }
 
-    const seenIds = new Set();
-    const bikes = [];
-    parsed.bikes.forEach((raw, idx) => {
-      const normalized = normalizeBike(raw, idx);
-      if (!normalized) return;
-      let uniqueId = normalized.id;
-      while (seenIds.has(uniqueId)) {
-        uniqueId = `${normalized.id}-${idx + 1}`;
-      }
-      normalized.id = uniqueId;
-      seenIds.add(uniqueId);
-      bikes.push(normalized);
-    });
+    const bikes = dedupeIds(
+      parsed.bikes.map((raw, idx) => normalizeBike(raw, idx)).filter(Boolean)
+    );
 
     if (bikes.length === 0) {
       throw new Error('JSON 內沒有包含有效廠牌或車款名稱的資料');
@@ -3114,9 +3119,11 @@ textarea:focus-visible {
     };
 
     const loanConfig = normalizeLoanConfig(parsed.loanConfig, defaults.loanConfig);
-    const scenarios = Array.isArray(parsed.scenarios)
-      ? parsed.scenarios.map((s, idx) => normalizeScenario(s, idx, defaults.loanConfig)).filter(Boolean)
-      : defaults.scenarios.map((s) => ({ ...s, config: { ...s.config } }));
+    const scenarios = dedupeIds(
+      Array.isArray(parsed.scenarios)
+        ? parsed.scenarios.map((s, idx) => normalizeScenario(s, idx, defaults.loanConfig)).filter(Boolean)
+        : defaults.scenarios.map((s) => ({ ...s, config: { ...s.config } }))
+    );
 
     return { bikes, userProfile, loanConfig, scenarios };
   }
@@ -3125,12 +3132,10 @@ textarea:focus-visible {
     getBikePrice,
     normalizeTargetRange,
     calculateLoan,
-    solveMaxPrincipal,
     calculateCommuteMetrics,
     scoreBike,
     normalizeBike,
     normalizeLoanConfig,
-    normalizeScenario,
     normalizeImportPayload
   };
 
@@ -4338,40 +4343,44 @@ textarea:focus-visible {
       renderAll();
     });
 
-    document.getElementById('inputCustomPrice').addEventListener('input', (e) => {
-      if (e.target.value.trim() === '') return;
-      state.loanConfig.customPrice = Math.max(0, Number(e.target.value) || 0);
-      state.activeScenarioId = null;
-      scheduleSave();
-      renderAll();
-    });
-    document.getElementById('inputCustomPrice').addEventListener('change', saveState);
-
-    const syncDown = (val, immediate = false) => {
-      if (String(val).trim() === '') return;
-      state.loanConfig.downPayment = Math.max(0, Number(val) || 0);
-      state.activeScenarioId = null;
-      if (immediate) saveState();
-      else scheduleSave();
-      renderAll();
-    };
-    document.getElementById('inputDownPayment').addEventListener('input', (e) => syncDown(e.target.value));
-    document.getElementById('inputDownPayment').addEventListener('change', (e) => syncDown(e.target.value, true));
-    document.getElementById('rangeDownPayment').addEventListener('input', (e) => syncDown(e.target.value));
-    document.getElementById('rangeDownPayment').addEventListener('change', (e) => syncDown(e.target.value, true));
-
-    const syncRate = (val, immediate = false) => {
-      if (String(val).trim() === '') return;
-      state.loanConfig.annualRate = Math.max(0, Math.min(30, Number(val) || 0));
+    const bindLoanNumber = (el, key, minVal, maxVal, rawVal, immediate) => {
+      const trimmed = String(rawVal).trim();
+      if (trimmed === '') {
+        if (!immediate) return;
+        state.loanConfig[key] = minVal;
+        if (el) el.value = String(minVal);
+      } else {
+        const parsed = Number(trimmed);
+        if (!Number.isFinite(parsed)) {
+          if (!immediate) return;
+          if (el) el.value = String(state.loanConfig[key]);
+        } else {
+          const clamped = Math.max(minVal, Math.min(maxVal, parsed));
+          state.loanConfig[key] = clamped;
+          if (immediate && el) el.value = String(clamped);
+        }
+      }
       state.activeScenarioId = null;
       if (immediate) saveState();
       else scheduleSave();
       renderAll();
     };
-    document.getElementById('inputAnnualRate').addEventListener('input', (e) => syncRate(e.target.value));
-    document.getElementById('inputAnnualRate').addEventListener('change', (e) => syncRate(e.target.value, true));
-    document.getElementById('rangeAnnualRate').addEventListener('input', (e) => syncRate(e.target.value));
-    document.getElementById('rangeAnnualRate').addEventListener('change', (e) => syncRate(e.target.value, true));
+
+    const customPriceEl = document.getElementById('inputCustomPrice');
+    customPriceEl.addEventListener('input', (e) => bindLoanNumber(customPriceEl, 'customPrice', 0, 5000000, e.target.value, false));
+    customPriceEl.addEventListener('change', (e) => bindLoanNumber(customPriceEl, 'customPrice', 0, 5000000, e.target.value, true));
+
+    const downEl = document.getElementById('inputDownPayment');
+    downEl.addEventListener('input', (e) => bindLoanNumber(downEl, 'downPayment', 0, 5000000, e.target.value, false));
+    downEl.addEventListener('change', (e) => bindLoanNumber(downEl, 'downPayment', 0, 5000000, e.target.value, true));
+    document.getElementById('rangeDownPayment').addEventListener('input', (e) => bindLoanNumber(null, 'downPayment', 0, 5000000, e.target.value, false));
+    document.getElementById('rangeDownPayment').addEventListener('change', (e) => bindLoanNumber(null, 'downPayment', 0, 5000000, e.target.value, true));
+
+    const rateEl = document.getElementById('inputAnnualRate');
+    rateEl.addEventListener('input', (e) => bindLoanNumber(rateEl, 'annualRate', 0, 30, e.target.value, false));
+    rateEl.addEventListener('change', (e) => bindLoanNumber(rateEl, 'annualRate', 0, 30, e.target.value, true));
+    document.getElementById('rangeAnnualRate').addEventListener('input', (e) => bindLoanNumber(null, 'annualRate', 0, 30, e.target.value, false));
+    document.getElementById('rangeAnnualRate').addEventListener('change', (e) => bindLoanNumber(null, 'annualRate', 0, 30, e.target.value, true));
 
     document.getElementById('selectTermMonths').addEventListener('change', (e) => {
       state.loanConfig.termMonths = Number(e.target.value) || 48;

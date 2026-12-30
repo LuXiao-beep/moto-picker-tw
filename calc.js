@@ -109,7 +109,10 @@
       if (monthlyRate > 0 && principal * monthlyRate >= range.targetMax) {
         minTermForTargetMax = null;
       } else if (monthlyRate === 0) {
-        minTermForTargetMax = range.targetMax > 0 ? Math.ceil(principal / range.targetMax) : null;
+        if (range.targetMax > 0) {
+          const solved = Math.ceil(principal / range.targetMax);
+          minTermForTargetMax = solved <= 120 ? solved : null;
+        }
       } else {
         const ratio = 1 - (principal * monthlyRate) / range.targetMax;
         if (ratio > 0) {
@@ -128,9 +131,7 @@
       annualRate: safeRate,
       termMonths: safeTerms,
       monthlyPayment: roundedMonthly,
-      exactMonthlyPayment: monthlyPayment,
       totalInterest: Math.round(totalInterest),
-      totalLoanRepayment: Math.round(totalLoanRepayment),
       totalCostWithDown: Math.round(totalCostWithDown),
       interestRatioPct: Number(interestRatioPct.toFixed(1)),
       budgetStatus,
@@ -415,6 +416,20 @@
     };
   }
 
+  function dedupeIds(items) {
+    const seen = new Set();
+    items.forEach((item) => {
+      let uniqueId = item.id;
+      let suffix = 2;
+      while (seen.has(uniqueId)) {
+        uniqueId = `${item.id}-${suffix++}`;
+      }
+      item.id = uniqueId;
+      seen.add(uniqueId);
+    });
+    return items;
+  }
+
   /**
    * 驗證並正規化整個匯入或本機還原的資料包（失敗直接拋錯，絕不先破壞既有狀態）
    */
@@ -423,19 +438,9 @@
       throw new Error('JSON 內缺少有效的 bikes 陣列');
     }
 
-    const seenIds = new Set();
-    const bikes = [];
-    parsed.bikes.forEach((raw, idx) => {
-      const normalized = normalizeBike(raw, idx);
-      if (!normalized) return;
-      let uniqueId = normalized.id;
-      while (seenIds.has(uniqueId)) {
-        uniqueId = `${normalized.id}-${idx + 1}`;
-      }
-      normalized.id = uniqueId;
-      seenIds.add(uniqueId);
-      bikes.push(normalized);
-    });
+    const bikes = dedupeIds(
+      parsed.bikes.map((raw, idx) => normalizeBike(raw, idx)).filter(Boolean)
+    );
 
     if (bikes.length === 0) {
       throw new Error('JSON 內沒有包含有效廠牌或車款名稱的資料');
@@ -468,9 +473,11 @@
     };
 
     const loanConfig = normalizeLoanConfig(parsed.loanConfig, defaults.loanConfig);
-    const scenarios = Array.isArray(parsed.scenarios)
-      ? parsed.scenarios.map((s, idx) => normalizeScenario(s, idx, defaults.loanConfig)).filter(Boolean)
-      : defaults.scenarios.map((s) => ({ ...s, config: { ...s.config } }));
+    const scenarios = dedupeIds(
+      Array.isArray(parsed.scenarios)
+        ? parsed.scenarios.map((s, idx) => normalizeScenario(s, idx, defaults.loanConfig)).filter(Boolean)
+        : defaults.scenarios.map((s) => ({ ...s, config: { ...s.config } }))
+    );
 
     return { bikes, userProfile, loanConfig, scenarios };
   }
@@ -479,12 +486,10 @@
     getBikePrice,
     normalizeTargetRange,
     calculateLoan,
-    solveMaxPrincipal,
     calculateCommuteMetrics,
     scoreBike,
     normalizeBike,
     normalizeLoanConfig,
-    normalizeScenario,
     normalizeImportPayload
   };
 

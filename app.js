@@ -1195,40 +1195,44 @@
       renderAll();
     });
 
-    document.getElementById('inputCustomPrice').addEventListener('input', (e) => {
-      if (e.target.value.trim() === '') return;
-      state.loanConfig.customPrice = Math.max(0, Number(e.target.value) || 0);
-      state.activeScenarioId = null;
-      scheduleSave();
-      renderAll();
-    });
-    document.getElementById('inputCustomPrice').addEventListener('change', saveState);
-
-    const syncDown = (val, immediate = false) => {
-      if (String(val).trim() === '') return;
-      state.loanConfig.downPayment = Math.max(0, Number(val) || 0);
-      state.activeScenarioId = null;
-      if (immediate) saveState();
-      else scheduleSave();
-      renderAll();
-    };
-    document.getElementById('inputDownPayment').addEventListener('input', (e) => syncDown(e.target.value));
-    document.getElementById('inputDownPayment').addEventListener('change', (e) => syncDown(e.target.value, true));
-    document.getElementById('rangeDownPayment').addEventListener('input', (e) => syncDown(e.target.value));
-    document.getElementById('rangeDownPayment').addEventListener('change', (e) => syncDown(e.target.value, true));
-
-    const syncRate = (val, immediate = false) => {
-      if (String(val).trim() === '') return;
-      state.loanConfig.annualRate = Math.max(0, Math.min(30, Number(val) || 0));
+    const bindLoanNumber = (el, key, minVal, maxVal, rawVal, immediate) => {
+      const trimmed = String(rawVal).trim();
+      if (trimmed === '') {
+        if (!immediate) return;
+        state.loanConfig[key] = minVal;
+        if (el) el.value = String(minVal);
+      } else {
+        const parsed = Number(trimmed);
+        if (!Number.isFinite(parsed)) {
+          if (!immediate) return;
+          if (el) el.value = String(state.loanConfig[key]);
+        } else {
+          const clamped = Math.max(minVal, Math.min(maxVal, parsed));
+          state.loanConfig[key] = clamped;
+          if (immediate && el) el.value = String(clamped);
+        }
+      }
       state.activeScenarioId = null;
       if (immediate) saveState();
       else scheduleSave();
       renderAll();
     };
-    document.getElementById('inputAnnualRate').addEventListener('input', (e) => syncRate(e.target.value));
-    document.getElementById('inputAnnualRate').addEventListener('change', (e) => syncRate(e.target.value, true));
-    document.getElementById('rangeAnnualRate').addEventListener('input', (e) => syncRate(e.target.value));
-    document.getElementById('rangeAnnualRate').addEventListener('change', (e) => syncRate(e.target.value, true));
+
+    const customPriceEl = document.getElementById('inputCustomPrice');
+    customPriceEl.addEventListener('input', (e) => bindLoanNumber(customPriceEl, 'customPrice', 0, 5000000, e.target.value, false));
+    customPriceEl.addEventListener('change', (e) => bindLoanNumber(customPriceEl, 'customPrice', 0, 5000000, e.target.value, true));
+
+    const downEl = document.getElementById('inputDownPayment');
+    downEl.addEventListener('input', (e) => bindLoanNumber(downEl, 'downPayment', 0, 5000000, e.target.value, false));
+    downEl.addEventListener('change', (e) => bindLoanNumber(downEl, 'downPayment', 0, 5000000, e.target.value, true));
+    document.getElementById('rangeDownPayment').addEventListener('input', (e) => bindLoanNumber(null, 'downPayment', 0, 5000000, e.target.value, false));
+    document.getElementById('rangeDownPayment').addEventListener('change', (e) => bindLoanNumber(null, 'downPayment', 0, 5000000, e.target.value, true));
+
+    const rateEl = document.getElementById('inputAnnualRate');
+    rateEl.addEventListener('input', (e) => bindLoanNumber(rateEl, 'annualRate', 0, 30, e.target.value, false));
+    rateEl.addEventListener('change', (e) => bindLoanNumber(rateEl, 'annualRate', 0, 30, e.target.value, true));
+    document.getElementById('rangeAnnualRate').addEventListener('input', (e) => bindLoanNumber(null, 'annualRate', 0, 30, e.target.value, false));
+    document.getElementById('rangeAnnualRate').addEventListener('change', (e) => bindLoanNumber(null, 'annualRate', 0, 30, e.target.value, true));
 
     document.getElementById('selectTermMonths').addEventListener('change', (e) => {
       state.loanConfig.termMonths = Number(e.target.value) || 48;
