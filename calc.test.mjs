@@ -9,6 +9,33 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA = require('./data.js');
 const CALC = require('./calc.js');
 
+// Listings retain their own photos even across shared URLs and older imports.
+{
+  const post = { id: 'ad-1', model: 'Z900', url: 'https://www.facebook.com/marketplace/item/1234567890123456', price: 180000 };
+  const alt = { ...post, id: 'local', url: 'https://m.facebook.com/marketplace/item/1234567890123456/?ref=share#top' };
+  const imageUrl = 'https://scontent.xx.fbcdn.net/image.jpg?oh=a&oe=b';
+  const next = './assets/listings/1234567890123456.jpg';
+  const clean = CALC.normalizeListingsPayload([{...post,imageUrl}, {...alt,price:175000,imageUrl:''}]);
+  assert.equal(clean.length, 1);
+  assert.equal(clean[0].price, 175000);
+  assert.equal(clean[0].imageUrl, imageUrl);
+  assert.equal(CALC.mergeListings(clean, [{...post, imageUrl:next}])[0].imageUrl, next);
+  assert.equal(CALC.mergeListings(clean, [{...post, imageUrl:next}], {preferBasePhoto:true})[0].imageUrl, imageUrl);
+  assert.equal(CALC.listingKey(alt), CALC.listingKey(post));
+  const group = 'https://www.facebook.com/groups/99999/';
+  assert.equal(CALC.listingKey({url:group+'permalink/123456789/'}), CALC.listingKey({url:group+'posts/123456789?ref=123'}));
+  const other = {...post,url:post.url+'9'};
+  assert.equal(CALC.mergeListings(clean,[other]).length, 2);
+  assert.equal(CALC.normalizeListing({...other,imageUrl:next}).imageUrl,'');
+  for(const invalid of ['javascript:alert(1)','//scontent.xx.fbcdn.net/file','https://scontent.facebook.net.example.org/a.jpg',
+    'https://scontent.xx.fbcdn.net/a?access_token=test','https://u:p@scontent.xx.fbcdn.net/abc',
+    'https://scontent.xx.fbcdn.net:8081/a','https://example.com/image.jpg','./assets/bikes/z900.jpg',
+    './assets/listings/../1234567890123456.jpg','./assets/listings/1234567890123456.svg']){
+    assert.equal(CALC.normalizeListing({...post,imageUrl:invalid}).imageUrl,'',invalid);
+    assert.equal(CALC.mergeListings(clean,[{...alt,imageUrl:invalid}])[0].imageUrl,imageUrl);
+  }
+}
+
 // 1. 基本本息平均攤還法 (PMT) 驗證
 {
   const res = CALC.calculateLoan({

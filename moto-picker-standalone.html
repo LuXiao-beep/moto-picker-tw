@@ -1717,8 +1717,36 @@ textarea:focus-visible {
   gap: 14px;
 }
 
+.listing-lead > div:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.listing-ad-link {
+  display: grid;
+  flex: 0 0 auto;
+  width: clamp(136px, 14vw, 196px);
+  gap: 5px;
+  text-align: center;
+  font-size: .83rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  text-underline-offset: 3px;
+}
+
+.listing-ad-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+}
+
+.listing-ref-box[hidden] { display: none; }
 .listing-ref-box {
-  width: 106px;
+  width: 128px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -1740,8 +1768,9 @@ textarea:focus-visible {
 }
 
 .listing-ref-caption {
-  font-size: 0.67rem;
-  color: var(--ink-muted);
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--ink-secondary);
 }
 
 .listing-title {
@@ -2057,6 +2086,9 @@ textarea:focus-visible {
   .listing-lead {
     flex-direction: column;
   }
+
+  .listing-ad-link { width: 100%; }
+  .listing-ad-photo { max-height: 320px; }
 
   .drawer-image-block {
     grid-template-columns: 1fr;
@@ -2402,7 +2434,8 @@ textarea:focus-visible {
     <section id="viewListings" aria-label="FB 實車追蹤清單" hidden>
       <div class="listings-toolbar">
         <div>
-          <p class="table-note" id="listingsSyncStatus">來源：<code>listings.json</code>（待同步）</p>
+          <p class="table-note" id="listingsSyncStatus">正在讀取繆繆的清單…</p>
+          <p class="table-note">開著這頁時，每 5 分鐘檢查更新。實車照只取自繆繆確認可公開分享的連結，點照片可看 FB 原文。</p>
         </div>
         <div class="listings-toolbar-actions">
           <label class="check-item">
@@ -3777,7 +3810,7 @@ textarea:focus-visible {
     if (!s) return '';
     try {
       const parsed = new URL(s);
-      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      if (!parsed.username && !parsed.password && (parsed.protocol === 'https:' || parsed.protocol === 'http:')) {
         return parsed.href;
       }
     } catch (_) {
@@ -3798,9 +3831,36 @@ textarea:focus-visible {
     return sanitizeHttpUrl(s);
   }
 
-  /**
-   * 單筆 FB Marketplace（或其他實車車源）資料正規化
-   */
+  function fbListingId(url) {
+    const found = String(url || '').match(/^https?:\/\/(?:(?:www|m|web)\.)?facebook\.com\/(?:marketplace\/item|commerce\/listing|groups\/\d+\/(?:permalink|posts))\/(\d{7,24})\/?(?:[?#]|$)/i);
+    return found ? found[1] : '';
+  }
+
+  // Numeric listing IDs are strings. Preserve exact digits above 2^53.
+  function listingKey(item) {
+    const fb = fbListingId(item.url);
+    if (fb) return 'fb:' + fb;
+    return item.url ? 'url:' + item.url.toLowerCase() : 'id:' + item.id;
+  }
+
+  // Stricter than the personal editor. Feed photos never read private storage,
+  // arbitrary hosts, inline data, or a bike catalogue image.
+  function listingPhoto(raw, link) {
+    const id = fbListingId(link);
+    if (!id || typeof raw !== 'string' || raw.length > 8192) return '';
+    const value = raw.trim();
+    const asset = value.match(/^(?:(?:\.\/)?|https:\/\/raw\.githubusercontent\.com\/LuXiao-beep\/moto-picker-tw\/main\/|https:\/\/luxiao-beep\.github\.io\/moto-picker-tw\/)assets\/listings\/(\d{7,24})\.(jpe?g|png|webp)$/);
+    if (asset && asset[1] === id) return './assets/listings/' + id + '.' + asset[2];
+    try {
+      const u = new URL(value);
+      if (u.protocol !== 'https:' || u.port || u.username || u.password || u.hash ||
+          !/^scontent[a-z0-9.-]*\.fbcdn\.net$/.test(u.hostname) || u.pathname === '/') return '';
+      if ([...u.searchParams.keys()].some(key => /^(?:access_token|token|auth|password|cookie|session|authorization)$/i.test(key))) return '';
+      return u.href;
+    } catch (_) { return ''; }
+  }
+
+  /** 單筆 FB Marketplace（或其他實車車源）資料正規化 */
   function normalizeListing(raw, index = 0) {
     if (!raw || typeof raw !== 'object') return null;
     const title = String(raw.title || '').trim();
@@ -3831,6 +3891,7 @@ textarea:focus-visible {
       price,
       location: String(raw.location || '地點待補').trim(),
       url,
+      imageUrl: listingPhoto(raw.imageUrl, url),
       title: title || `${year ? year + ' ' : ''}${brand} ${model}`.trim(),
       highlights: String(raw.highlights || '').trim(),
       riskFlags: String(raw.riskFlags || '待實車查核里程、改裝驗車與 VIN 召回紀錄').trim(),
@@ -3861,17 +3922,22 @@ textarea:focus-visible {
   }
 
   /**
-   * 合併遠端與本機實車清單：優先依安全 URL 去重，無 URL 時依 ID 去重（新資料覆蓋舊資料）
+   * 按 FB 刊登編號、網址或編號合併。舊版匯入和空欄位不該蓋過有效照片。
    */
-  function mergeListings(baseList, incomingList) {
+  function mergeListings(baseList, incomingList, { preferBasePhoto = false } = {}) {
     const byKey = new Map();
+    const basePhotos = new Map();
     const put = (raw, idx) => {
       const item = normalizeListing(raw, idx);
       if (!item) return;
-      const key = item.url ? `url:${item.url.toLowerCase()}` : `id:${item.id}`;
+      const key = listingKey(item);
+      item.imageUrl = basePhotos.get(key) || item.imageUrl || byKey.get(key)?.imageUrl || '';
       byKey.set(key, item);
     };
     (Array.isArray(baseList) ? baseList : []).forEach(put);
+    if (preferBasePhoto) {
+      for (const [key, item] of byKey) if (item.imageUrl) basePhotos.set(key, item.imageUrl);
+    }
     (Array.isArray(incomingList) ? incomingList : []).forEach(put);
     return dedupeIds(Array.from(byKey.values()));
   }
@@ -3887,6 +3953,7 @@ textarea:focus-visible {
     normalizeImportPayload,
     sanitizeHttpUrl,
     sanitizeImageUrl,
+    listingKey,
     normalizeListing,
     normalizeListingsPayload,
     mergeListings
@@ -4088,12 +4155,17 @@ textarea:focus-visible {
     statusText: '正在讀取 listings.json...'
   };
 
-  function listingKey(item) {
-    return item.url ? `url:${item.url.toLowerCase()}` : `id:${item.id}`;
+  const listingKey = CALC.listingKey;
+
+  function dismissedKeys() {
+    // Older versions stored the exact URL, including share parameters.
+    return new Set(state.dismissedListingKeys.map(key =>
+      key.startsWith('url:') ? listingKey({url: key.slice(4)}) : key
+    ));
   }
 
   function getMergedListings() {
-    return CALC.mergeListings(remoteListings, state.localListings);
+    return CALC.mergeListings(remoteListings, state.localListings, { preferBasePhoto: true });
   }
 
   function saveState() {
@@ -5044,6 +5116,21 @@ textarea:focus-visible {
     table.innerHTML = `${thead}<tbody>${tbodyRows}</tbody>`;
   }
 
+  function listingPhotoHtml(item, bike) {
+    const hasRef = Boolean(bike && bike.imageUrl);
+    const fallback = `<div class="listing-ref-box"${item.imageUrl ? ' hidden' : ''}>
+      <div class="listing-ref-thumb">${bikePhotoHtml(bike, {compact: true})}</div>
+      <span class="listing-ref-caption">${hasRef ? '車型參考圖（非實車）' : '尚無實車照'}</span>
+    </div>`;
+    if (!item.imageUrl) return fallback;
+    return `<a class="listing-ad-link" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer"
+      aria-label="開啟 ${esc(item.title)} 的 FB 原刊登（另開分頁）">
+      <img class="listing-ad-photo" src="${esc(item.imageUrl)}" alt="${esc(item.title)} 刊登照片"
+        loading="lazy" decoding="async" referrerpolicy="no-referrer">
+      <span>實車刊登照 ↗</span>
+    </a>${fallback}`;
+  }
+
   function renderListingsView() {
     const grid = document.getElementById('listingsGrid');
     const statusEl = document.getElementById('listingsSyncStatus');
@@ -5051,7 +5138,7 @@ textarea:focus-visible {
     if (showDismissedBox) showDismissedBox.checked = Boolean(state.showDismissedListings);
 
     const allListings = getMergedListings();
-    const dismissedSet = new Set(state.dismissedListingKeys || []);
+    const dismissedSet = dismissedKeys();
     const isVisibleByDefault = (item) =>
       (item.status === 'active' || item.status === 'unknown') && !dismissedSet.has(listingKey(item));
     const activeCount = allListings.filter(isVisibleByDefault).length;
@@ -5139,14 +5226,7 @@ textarea:focus-visible {
         return `
           <article class="listing-row ${(isDismissed || isSold) ? 'is-muted' : ''}">
             <div class="listing-lead">
-              ${
-                matchedBike && matchedBike.imageUrl
-                  ? `<div class="listing-ref-box" title="原廠參考車型圖（非此賣家實車照片）">
-                      <div class="listing-ref-thumb">${bikePhotoHtml(matchedBike, { compact: true })}</div>
-                      <span class="listing-ref-caption">參考車型圖</span>
-                    </div>`
-                  : ''
-              }
+              ${listingPhotoHtml(item, matchedBike)}
               <div>
                 <h3 class="listing-title">
                   <span>${esc(item.title)}</span>
@@ -5191,12 +5271,32 @@ textarea:focus-visible {
       .join('');
   }
 
+  let fetchingListings = false;
+  let lastListingsRequest = 0;
+  const refreshInterval = 5 * 60 * 1000;
+
+  function refreshIfVisible() {
+    if (state.activeView === 'listings' && !document.hidden && Date.now() - lastListingsRequest >= refreshInterval) {
+      fetchRemoteListings();
+    }
+  }
+
   async function fetchRemoteListings(showFeedback = false) {
+    if (fetchingListings) return;
+    fetchingListings = true;
+    lastListingsRequest = Date.now();
     try {
       const resp = await fetch(`./listings.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const json = await resp.json();
-      remoteListings = CALC.normalizeListingsPayload(json);
+      const previous = new Map(remoteListings.map(item => [listingKey(item), item.imageUrl]));
+      const next = CALC.mergeListings([], CALC.normalizeListingsPayload(json));
+      for (const item of next) {
+        if (!item.imageUrl) item.imageUrl = previous.get(listingKey(item)) || '';
+      }
+      if (!showFeedback && remoteListingsMeta.updatedAt && JSON.stringify(next) === JSON.stringify(remoteListings)
+          && String(json.updatedAt || '').replace('T', ' ').slice(0, 16) === remoteListingsMeta.updatedAt) return;
+      remoteListings = next;
       remoteListingsMeta = {
         updatedAt: String((json && json.updatedAt) || '').replace('T', ' ').slice(0, 16),
         updatedBy: String((json && json.updatedBy) || 'Muse / Antigravity'),
@@ -5212,6 +5312,8 @@ textarea:focus-visible {
       };
       renderActiveViewOnly();
       if (showFeedback) showToast('無法讀取遠端 listings.json（離線開啟時請改用貼上匯入）', true);
+    } finally {
+      fetchingListings = false;
     }
   }
 
@@ -5261,7 +5363,7 @@ textarea:focus-visible {
     document.getElementById('compareSelectionInfo').textContent = `已勾選 ${compareCount} 台納入比較`;
     document.getElementById('countScenarios').textContent = String(state.scenarios.length);
     const allListings = getMergedListings();
-    const dismissedSet = new Set(state.dismissedListingKeys || []);
+    const dismissedSet = dismissedKeys();
     const activeListingsCount = allListings.filter(
       (item) => (item.status === 'active' || item.status === 'unknown') && !dismissedSet.has(listingKey(item))
     ).length;
@@ -5756,7 +5858,7 @@ textarea:focus-visible {
       const dismissBtn = e.target.closest('[data-toggle-dismiss-listing]');
       if (dismissBtn) {
         const key = dismissBtn.dataset.toggleDismissListing;
-        const set = new Set(state.dismissedListingKeys || []);
+        const set = dismissedKeys();
         if (set.has(key)) {
           set.delete(key);
           showToast('已恢復顯示該筆實車');
@@ -5851,6 +5953,10 @@ textarea:focus-visible {
     document.querySelectorAll('.view-tab').forEach((tab) => {
       tab.addEventListener('click', () => {
         state.activeView = tab.dataset.view;
+        if (state.activeView !== 'listings' && location.hash === '#viewListings') {
+          history.replaceState(history.state, '', location.pathname + location.search);
+        }
+        refreshIfVisible();
         saveState();
         renderActiveViewOnly();
       });
@@ -5870,6 +5976,14 @@ textarea:focus-visible {
       'error',
       (e) => {
         const img = e.target;
+        if (img?.classList?.contains('listing-ad-photo')) {
+          const link = img.closest('.listing-ad-link');
+          if (link) {
+            link.nextElementSibling.hidden = false;
+            link.remove();
+          }
+          return;
+        }
         if (img && img.tagName === 'IMG' && img.dataset.bikeImg === '1') {
           img.hidden = true;
           if (img.nextElementSibling && img.nextElementSibling.classList.contains('bike-img-fallback')) {
@@ -6103,8 +6217,20 @@ textarea:focus-visible {
 
   bindEvents();
   consumeUrlAddParam();
+  if (location.hash === '#viewListings') state.activeView = 'listings';
+  window.addEventListener('hashchange', () => {
+    if (location.hash !== '#viewListings') return;
+    state.activeView = 'listings';
+    renderActiveViewOnly();
+    document.getElementById('viewListings').scrollIntoView();
+    refreshIfVisible();
+  });
   renderAll();
   fetchRemoteListings(false);
+  if (location.protocol !== 'file:') {
+    document.addEventListener('visibilitychange', refreshIfVisible);
+    window.setInterval(refreshIfVisible, refreshInterval);
+  }
 })();
 
   </script>

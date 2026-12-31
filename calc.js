@@ -508,7 +508,7 @@
     if (!s) return '';
     try {
       const parsed = new URL(s);
-      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      if (!parsed.username && !parsed.password && (parsed.protocol === 'https:' || parsed.protocol === 'http:')) {
         return parsed.href;
       }
     } catch (_) {
@@ -529,9 +529,36 @@
     return sanitizeHttpUrl(s);
   }
 
-  /**
-   * 單筆 FB Marketplace（或其他實車車源）資料正規化
-   */
+  function fbListingId(url) {
+    const found = String(url || '').match(/^https?:\/\/(?:(?:www|m|web)\.)?facebook\.com\/(?:marketplace\/item|commerce\/listing|groups\/\d+\/(?:permalink|posts))\/(\d{7,24})\/?(?:[?#]|$)/i);
+    return found ? found[1] : '';
+  }
+
+  // Numeric listing IDs are strings. Preserve exact digits above 2^53.
+  function listingKey(item) {
+    const fb = fbListingId(item.url);
+    if (fb) return 'fb:' + fb;
+    return item.url ? 'url:' + item.url.toLowerCase() : 'id:' + item.id;
+  }
+
+  // Stricter than the personal editor. Feed photos never read private storage,
+  // arbitrary hosts, inline data, or a bike catalogue image.
+  function listingPhoto(raw, link) {
+    const id = fbListingId(link);
+    if (!id || typeof raw !== 'string' || raw.length > 8192) return '';
+    const value = raw.trim();
+    const asset = value.match(/^(?:(?:\.\/)?|https:\/\/raw\.githubusercontent\.com\/LuXiao-beep\/moto-picker-tw\/main\/|https:\/\/luxiao-beep\.github\.io\/moto-picker-tw\/)assets\/listings\/(\d{7,24})\.(jpe?g|png|webp)$/);
+    if (asset && asset[1] === id) return './assets/listings/' + id + '.' + asset[2];
+    try {
+      const u = new URL(value);
+      if (u.protocol !== 'https:' || u.port || u.username || u.password || u.hash ||
+          !/^scontent[a-z0-9.-]*\.fbcdn\.net$/.test(u.hostname) || u.pathname === '/') return '';
+      if ([...u.searchParams.keys()].some(key => /^(?:access_token|token|auth|password|cookie|session|authorization)$/i.test(key))) return '';
+      return u.href;
+    } catch (_) { return ''; }
+  }
+
+  /** 單筆 FB Marketplace（或其他實車車源）資料正規化 */
   function normalizeListing(raw, index = 0) {
     if (!raw || typeof raw !== 'object') return null;
     const title = String(raw.title || '').trim();
@@ -562,6 +589,7 @@
       price,
       location: String(raw.location || '地點待補').trim(),
       url,
+      imageUrl: listingPhoto(raw.imageUrl, url),
       title: title || `${year ? year + ' ' : ''}${brand} ${model}`.trim(),
       highlights: String(raw.highlights || '').trim(),
       riskFlags: String(raw.riskFlags || '待實車查核里程、改裝驗車與 VIN 召回紀錄').trim(),
@@ -592,17 +620,22 @@
   }
 
   /**
-   * 合併遠端與本機實車清單：優先依安全 URL 去重，無 URL 時依 ID 去重（新資料覆蓋舊資料）
+   * 按 FB 刊登編號、網址或編號合併。舊版匯入和空欄位不該蓋過有效照片。
    */
-  function mergeListings(baseList, incomingList) {
+  function mergeListings(baseList, incomingList, { preferBasePhoto = false } = {}) {
     const byKey = new Map();
+    const basePhotos = new Map();
     const put = (raw, idx) => {
       const item = normalizeListing(raw, idx);
       if (!item) return;
-      const key = item.url ? `url:${item.url.toLowerCase()}` : `id:${item.id}`;
+      const key = listingKey(item);
+      item.imageUrl = basePhotos.get(key) || item.imageUrl || byKey.get(key)?.imageUrl || '';
       byKey.set(key, item);
     };
     (Array.isArray(baseList) ? baseList : []).forEach(put);
+    if (preferBasePhoto) {
+      for (const [key, item] of byKey) if (item.imageUrl) basePhotos.set(key, item.imageUrl);
+    }
     (Array.isArray(incomingList) ? incomingList : []).forEach(put);
     return dedupeIds(Array.from(byKey.values()));
   }
@@ -618,6 +651,7 @@
     normalizeImportPayload,
     sanitizeHttpUrl,
     sanitizeImageUrl,
+    listingKey,
     normalizeListing,
     normalizeListingsPayload,
     mergeListings

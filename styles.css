@@ -1707,8 +1707,36 @@ textarea:focus-visible {
   gap: 14px;
 }
 
+.listing-lead > div:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.listing-ad-link {
+  display: grid;
+  flex: 0 0 auto;
+  width: clamp(136px, 14vw, 196px);
+  gap: 5px;
+  text-align: center;
+  font-size: .83rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  text-underline-offset: 3px;
+}
+
+.listing-ad-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+}
+
+.listing-ref-box[hidden] { display: none; }
 .listing-ref-box {
-  width: 106px;
+  width: 128px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -1730,8 +1758,9 @@ textarea:focus-visible {
 }
 
 .listing-ref-caption {
-  font-size: 0.67rem;
-  color: var(--ink-muted);
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--ink-secondary);
 }
 
 .listing-title {
@@ -2047,6 +2076,9 @@ textarea:focus-visible {
   .listing-lead {
     flex-direction: column;
   }
+
+  .listing-ad-link { width: 100%; }
+  .listing-ad-photo { max-height: 320px; }
 
   .drawer-image-block {
     grid-template-columns: 1fr;

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
   <!-- 頂部儀表工具列：保留個人選車條件與全域動作 -->
@@ -314,7 +314,8 @@
     <section id="viewListings" aria-label="FB 實車追蹤清單" hidden>
       <div class="listings-toolbar">
         <div>
-          <p class="table-note" id="listingsSyncStatus">來源：<code>listings.json</code>（待同步）</p>
+          <p class="table-note" id="listingsSyncStatus">正在讀取繆繆的清單…</p>
+          <p class="table-note">開著這頁時，每 5 分鐘檢查更新。實車照只取自繆繆確認可公開分享的連結，點照片可看 FB 原文。</p>
         </div>
         <div class="listings-toolbar-actions">
           <label class="check-item">
@@ -715,8 +716,8 @@
   <!-- 輕量操作回饋通知 -->
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
-  <script defer src="data.js?v=7"></script>
-  <script defer src="calc.js?v=7"></script>
-  <script defer src="app.js?v=7"></script>
+  <script defer src="data.js?v=8"></script>
+  <script defer src="calc.js?v=8"></script>
+  <script defer src="app.js?v=8"></script>
 </body>
 </html>

@@ -187,12 +187,17 @@
     statusText: '正在讀取 listings.json...'
   };
 
-  function listingKey(item) {
-    return item.url ? `url:${item.url.toLowerCase()}` : `id:${item.id}`;
+  const listingKey = CALC.listingKey;
+
+  function dismissedKeys() {
+    // Older versions stored the exact URL, including share parameters.
+    return new Set(state.dismissedListingKeys.map(key =>
+      key.startsWith('url:') ? listingKey({url: key.slice(4)}) : key
+    ));
   }
 
   function getMergedListings() {
-    return CALC.mergeListings(remoteListings, state.localListings);
+    return CALC.mergeListings(remoteListings, state.localListings, { preferBasePhoto: true });
   }
 
   function saveState() {
@@ -1143,6 +1148,21 @@
     table.innerHTML = `${thead}<tbody>${tbodyRows}</tbody>`;
   }
 
+  function listingPhotoHtml(item, bike) {
+    const hasRef = Boolean(bike && bike.imageUrl);
+    const fallback = `<div class="listing-ref-box"${item.imageUrl ? ' hidden' : ''}>
+      <div class="listing-ref-thumb">${bikePhotoHtml(bike, {compact: true})}</div>
+      <span class="listing-ref-caption">${hasRef ? '車型參考圖（非實車）' : '尚無實車照'}</span>
+    </div>`;
+    if (!item.imageUrl) return fallback;
+    return `<a class="listing-ad-link" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer"
+      aria-label="開啟 ${esc(item.title)} 的 FB 原刊登（另開分頁）">
+      <img class="listing-ad-photo" src="${esc(item.imageUrl)}" alt="${esc(item.title)} 刊登照片"
+        loading="lazy" decoding="async" referrerpolicy="no-referrer">
+      <span>實車刊登照 ↗</span>
+    </a>${fallback}`;
+  }
+
   function renderListingsView() {
     const grid = document.getElementById('listingsGrid');
     const statusEl = document.getElementById('listingsSyncStatus');
@@ -1150,7 +1170,7 @@
     if (showDismissedBox) showDismissedBox.checked = Boolean(state.showDismissedListings);
 
     const allListings = getMergedListings();
-    const dismissedSet = new Set(state.dismissedListingKeys || []);
+    const dismissedSet = dismissedKeys();
     const isVisibleByDefault = (item) =>
       (item.status === 'active' || item.status === 'unknown') && !dismissedSet.has(listingKey(item));
     const activeCount = allListings.filter(isVisibleByDefault).length;
@@ -1238,14 +1258,7 @@
         return `
           <article class="listing-row ${(isDismissed || isSold) ? 'is-muted' : ''}">
             <div class="listing-lead">
-              ${
-                matchedBike && matchedBike.imageUrl
-                  ? `<div class="listing-ref-box" title="原廠參考車型圖（非此賣家實車照片）">
-                      <div class="listing-ref-thumb">${bikePhotoHtml(matchedBike, { compact: true })}</div>
-                      <span class="listing-ref-caption">參考車型圖</span>
-                    </div>`
-                  : ''
-              }
+              ${listingPhotoHtml(item, matchedBike)}
               <div>
                 <h3 class="listing-title">
                   <span>${esc(item.title)}</span>
@@ -1290,12 +1303,32 @@
       .join('');
   }
 
+  let fetchingListings = false;
+  let lastListingsRequest = 0;
+  const refreshInterval = 5 * 60 * 1000;
+
+  function refreshIfVisible() {
+    if (state.activeView === 'listings' && !document.hidden && Date.now() - lastListingsRequest >= refreshInterval) {
+      fetchRemoteListings();
+    }
+  }
+
   async function fetchRemoteListings(showFeedback = false) {
+    if (fetchingListings) return;
+    fetchingListings = true;
+    lastListingsRequest = Date.now();
     try {
       const resp = await fetch(`./listings.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const json = await resp.json();
-      remoteListings = CALC.normalizeListingsPayload(json);
+      const previous = new Map(remoteListings.map(item => [listingKey(item), item.imageUrl]));
+      const next = CALC.mergeListings([], CALC.normalizeListingsPayload(json));
+      for (const item of next) {
+        if (!item.imageUrl) item.imageUrl = previous.get(listingKey(item)) || '';
+      }
+      if (!showFeedback && remoteListingsMeta.updatedAt && JSON.stringify(next) === JSON.stringify(remoteListings)
+          && String(json.updatedAt || '').replace('T', ' ').slice(0, 16) === remoteListingsMeta.updatedAt) return;
+      remoteListings = next;
       remoteListingsMeta = {
         updatedAt: String((json && json.updatedAt) || '').replace('T', ' ').slice(0, 16),
         updatedBy: String((json && json.updatedBy) || 'Muse / Antigravity'),
@@ -1311,6 +1344,8 @@
       };
       renderActiveViewOnly();
       if (showFeedback) showToast('無法讀取遠端 listings.json（離線開啟時請改用貼上匯入）', true);
+    } finally {
+      fetchingListings = false;
     }
   }
 
@@ -1360,7 +1395,7 @@
     document.getElementById('compareSelectionInfo').textContent = `已勾選 ${compareCount} 台納入比較`;
     document.getElementById('countScenarios').textContent = String(state.scenarios.length);
     const allListings = getMergedListings();
-    const dismissedSet = new Set(state.dismissedListingKeys || []);
+    const dismissedSet = dismissedKeys();
     const activeListingsCount = allListings.filter(
       (item) => (item.status === 'active' || item.status === 'unknown') && !dismissedSet.has(listingKey(item))
     ).length;
@@ -1855,7 +1890,7 @@
       const dismissBtn = e.target.closest('[data-toggle-dismiss-listing]');
       if (dismissBtn) {
         const key = dismissBtn.dataset.toggleDismissListing;
-        const set = new Set(state.dismissedListingKeys || []);
+        const set = dismissedKeys();
         if (set.has(key)) {
           set.delete(key);
           showToast('已恢復顯示該筆實車');
@@ -1950,6 +1985,10 @@
     document.querySelectorAll('.view-tab').forEach((tab) => {
       tab.addEventListener('click', () => {
         state.activeView = tab.dataset.view;
+        if (state.activeView !== 'listings' && location.hash === '#viewListings') {
+          history.replaceState(history.state, '', location.pathname + location.search);
+        }
+        refreshIfVisible();
         saveState();
         renderActiveViewOnly();
       });
@@ -1969,6 +2008,14 @@
       'error',
       (e) => {
         const img = e.target;
+        if (img?.classList?.contains('listing-ad-photo')) {
+          const link = img.closest('.listing-ad-link');
+          if (link) {
+            link.nextElementSibling.hidden = false;
+            link.remove();
+          }
+          return;
+        }
         if (img && img.tagName === 'IMG' && img.dataset.bikeImg === '1') {
           img.hidden = true;
           if (img.nextElementSibling && img.nextElementSibling.classList.contains('bike-img-fallback')) {
@@ -2202,6 +2249,18 @@
 
   bindEvents();
   consumeUrlAddParam();
+  if (location.hash === '#viewListings') state.activeView = 'listings';
+  window.addEventListener('hashchange', () => {
+    if (location.hash !== '#viewListings') return;
+    state.activeView = 'listings';
+    renderActiveViewOnly();
+    document.getElementById('viewListings').scrollIntoView();
+    refreshIfVisible();
+  });
   renderAll();
   fetchRemoteListings(false);
+  if (location.protocol !== 'file:') {
+    document.addEventListener('visibilitychange', refreshIfVisible);
+    window.setInterval(refreshIfVisible, refreshInterval);
+  }
 })();
